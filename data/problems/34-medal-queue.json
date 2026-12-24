@@ -1,0 +1,99 @@
+{
+  "id": "od-34-medal-queue",
+  "order": 34,
+  "title": "世界杯徽章换购",
+  "difficulty": "简单",
+  "tags": [
+    "队列",
+    "模拟",
+    "数学"
+  ],
+  "source": "编程专项训练手册 · 第一部分 / 2026年9月23日 / 第1题 / 100分",
+  "timeLimit": 3000,
+  "description": [
+    "球迷排成一队换购世界杯徽章。换购规则如下：",
+    "从队头开始，依次为每人换购 1 枚徽章，每次换购耗时 1 个单位时间；",
+    "若该球迷仍有未换完的徽章，则重新排到队尾继续等待；",
+    "若该球迷所有徽章已换完，则直接离队，不再参与后续排队。",
+    "给定每人需要换购的徽章数量数组 medals 和目标球迷下标 k，求当数组下标第 k 号球迷换完所有徽章时，总耗时为多少？"
+  ],
+  "inputDesc": [
+    "整数数组 medals：长度为 n 的正整数数组，medals[i] 表示数组下标第 i 号球迷需要换购的徽章数。",
+    "整数 k：目标球迷所在的数组下标，输入保证 0 ≤ k < n。",
+    "本地判题输入与示例一致，为逗号分隔的参数列表。"
+  ],
+  "outputDesc": [
+    "输出一个整数，表示数组下标第 k 号球迷换完所有徽章时的总耗时。"
+  ],
+  "notes": [],
+  "examples": [
+    {
+      "input": "[2, 3, 2],2",
+      "output": "6",
+      "explanation": "初始队伍：[0号(2), 1号(3), 2号(2)] <- 2号是目标球迷\n第1轮遍历：\n0号换1枚 -> 剩余1，排到队尾 耗时+1 (累计1)\n1号换1枚 -> 剩余2，排到队尾 耗时+1 (累计2)\n2号换1枚 -> 剩余1，排到队尾 耗时+1 (累计3)\n队伍变为：[0号(1), 1号(2), 2号(1)]\n第2轮遍历：\n0号换1枚 -> 剩余0，离队 耗时+1 (累计4)\n1号换1枚 -> 剩余1，排到队尾 耗时+1 (累计5)\n2号换1枚 -> 剩余0，换完离队 耗时+1 (累计6)\n2号球迷已换完所有徽章，总耗时 = 6"
+    },
+    {
+      "input": "[1, 5, 3],1",
+      "output": "9",
+      "explanation": "数组下标 1 号球迷需要换购 5 个徽章，第 1 轮结束 0 号离队（累计 3）；第 3 轮结束 2 号离队（累计 3+2+2=7），第 5 轮结束 1 号全部换购（累计 3+2+2+1+1=9）。"
+    }
+  ],
+  "starter": {
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // 本地输入为示例中的逗号分隔参数格式\n        // 在此编写你的代码\n    }\n}\n",
+    "python": "import sys\n\n# 本地输入为示例中的逗号分隔参数格式\n# 在此编写你的代码\n",
+    "javascript": "const fs = require('fs');\n\n// 本地输入为示例中的逗号分隔参数格式\n// 在此编写你的代码\n"
+  },
+  "solution": {
+    "title": "按轮次统计（数学公式）",
+    "approach": [
+      "直接按排队规则模拟会超时（medals[i] 可能很大），可以按轮次计算。",
+      "目标球迷 k 需要执行 medals[k] 轮；在它完成之前：",
+      "下标 i ≤ k 的球迷最多参与 min(medals[i], medals[k]) 次。",
+      "下标 i > k 的球迷最多参与 min(medals[i], medals[k]-1) 次（最后一轮在 k 之后，轮不到）。",
+      "总耗时就是上述所有次数之和。时间复杂度 O(n)，空间复杂度 O(1)。"
+    ],
+    "code": {
+      "python": "import sys\nimport ast\nimport re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\nmedals = args[0]\nk = args[1]\n\ntarget_medals = medals[k]\nanswer = 0\nfor i, m in enumerate(medals):\n    if i <= k:\n        answer += min(m, target_medals)\n    else:\n        answer += min(m, target_medals - 1)\n\nprint(answer)\n"
+    }
+  },
+  "tests": [
+    {
+      "input": "[2, 3, 2],2",
+      "output": "6",
+      "sample": true
+    },
+    {
+      "input": "[1, 5, 3],1",
+      "output": "9",
+      "sample": true
+    },
+    {
+      "input": "[1],0",
+      "output": "1"
+    },
+    {
+      "input": "[5],0",
+      "output": "5"
+    },
+    {
+      "input": "[5,1,1],0",
+      "output": "7"
+    },
+    {
+      "input": "[3,1,2],2",
+      "output": "5"
+    },
+    {
+      "input": "[1000000000,1000000000,1000000000],1",
+      "output": "2999999999"
+    },
+    {
+      "input": "[2,4,1,3,2],2",
+      "output": "3"
+    },
+    {
+      "input": "[1,1,1,1],3",
+      "output": "4"
+    }
+  ]
+}

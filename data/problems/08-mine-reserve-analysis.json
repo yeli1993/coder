@@ -1,0 +1,89 @@
+{
+  "id": "od-08-mine-reserve-analysis",
+  "order": 8,
+  "title": "矿区储量分析",
+  "difficulty": "中等",
+  "tags": ["排序", "图", "连通分量", "BFS"],
+  "source": "编程专项训练手册 · 第一部分 / 2026年11月29日 / 第2题 / 100分",
+  "timeLimit": 3000,
+  "description": [
+    "给定一个 M×N 的二维网格，每个网格表示一个矿区位置的储量。若储量为 0，表示该位置无矿区；若储量为正整数，表示该位置有矿区且储量为该数值。",
+    "矿区由相邻（上下左右四个方向）的储量非 0 网格组成连通区域。一个矿区的总储量等于该连通区域内所有网格的储量之和。",
+    "请找出所有矿区的总储量，并将其按升序排序后，返回第 K 小的矿区总储量。若矿区总数小于 K，则返回 -1。"
+  ],
+  "inputDesc": [
+    "整数 K：表示要查找第几小的矿区总储量（1 ≤ K ≤ 100）。",
+    "二维数组 mine_reserves：表示矿区网络格子，网格行数不超过 200，网格列数不超过 200，每个格子的值为非负整数，范围 0~200。",
+    "用例保证输入格式正确。",
+    "本地判题输入与示例一致，为逗号分隔的参数列表。"
+  ],
+  "outputDesc": [
+    "输出排序后第 K 小的储量值；矿区总数小于 K 返回 -1。"
+  ],
+  "notes": [],
+  "examples": [
+    {
+      "input": "2,[[1,2,0,0,0],[3,1,0,0,0],[0,0,5,0,0],[0,0,0,2,3]]",
+      "output": "5",
+      "explanation": "网格中有三个矿区。矿区 A 由储量 1、2、3、1 四个相邻网格组成（左上角连通区域），总储量 1+2+3+1=7。矿区 B 由储量 5 单独网格组成，总储量 5。矿区 C 由储量 2、3 两个相邻网格组成，总储量 2+3=5。矿区总储量排序为 [5,5,7]，第 2 小为 5。"
+    },
+    {
+      "input": "1,[[0,0,0],[0,0,0],[0,0,0]]",
+      "output": "-1",
+      "explanation": "网格全部为 0，没有任何矿区，矿区总数 0，因此输出 -1。"
+    }
+  ],
+  "starter": {
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // 本地输入为示例中的逗号分隔参数格式\n        // 在此编写你的代码\n    }\n}\n",
+    "python": "import sys, ast, re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\n# args 为按题目输入参数顺序排列的列表\n# 在此编写你的代码\n",
+    "javascript": "const fs = require('fs');\n\n// 本地输入为示例中的逗号分隔参数格式\n// 在此编写你的代码\n"
+  },
+  "solution": {
+    "title": "网格遍历 + 连通分量求和（BFS）",
+    "approach": [
+      "遍历整个网格，遇到储量非 0 且尚未访问的格子，就以它为起点做 BFS，向上下左右四个方向扩展，得到该矿区的全部格子。",
+      "在 BFS 过程中累加格子储量，退出时得到一个矿区的总储量，加入列表。",
+      "把所有矿区的总储量升序排序；若矿区数量小于 K 返回 -1，否则返回排序后下标为 K-1 的值。",
+      "时间复杂度 O(M×N)，每个格子只访问一次；空间复杂度 O(M×N)。"
+    ],
+    "code": {
+      "python": "import sys, ast, re\nfrom collections import deque\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\nk = args[0]\ngrid = args[1]\n\nif not grid or not grid[0]:\n    print(-1)\nelse:\n    rows, cols = len(grid), len(grid[0])\n    visited = [[False] * cols for _ in range(rows)]\n    sums = []\n\n    for i in range(rows):\n        for j in range(cols):\n            if grid[i][j] != 0 and not visited[i][j]:\n                visited[i][j] = True\n                q = deque([(i, j)])\n                total = 0\n                while q:\n                    x, y = q.popleft()\n                    total += grid[x][y]\n                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n                        nx, ny = x + dx, y + dy\n                        if 0 <= nx < rows and 0 <= ny < cols and not visited[nx][ny] and grid[nx][ny] != 0:\n                            visited[nx][ny] = True\n                            q.append((nx, ny))\n                sums.append(total)\n\n    sums.sort()\n    print(sums[k - 1] if k <= len(sums) else -1)\n"
+    }
+  },
+  "tests": [
+    {
+      "input": "2,[[1,2,0,0,0],[3,1,0,0,0],[0,0,5,0,0],[0,0,0,2,3]]",
+      "output": "5",
+      "sample": true
+    },
+    {
+      "input": "1,[[0,0,0],[0,0,0],[0,0,0]]",
+      "output": "-1",
+      "sample": true
+    },
+    {
+      "input": "1,[[5]]",
+      "output": "5"
+    },
+    {
+      "input": "2,[[1,0,2],[0,0,3]]",
+      "output": "5"
+    },
+    {
+      "input": "2,[[1,0],[0,1]]",
+      "output": "1"
+    },
+    {
+      "input": "3,[[1,0,2]]",
+      "output": "-1"
+    },
+    {
+      "input": "1,[[1,1,1],[1,1,1],[1,1,1]]",
+      "output": "9"
+    },
+    {
+      "input": "4,[[0,1,0],[1,0,1],[0,1,0]]",
+      "output": "1"
+    }
+  ]
+}

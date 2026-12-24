@@ -1,0 +1,120 @@
+{
+  "id": "char-count",
+  "order": 43,
+  "title": "计算某字符出现次数",
+  "difficulty": "简单",
+  "tags": [
+    "字符串",
+    "哈希"
+  ],
+  "source": "牛客题霸 · 华为机试 HJ2（本地练习收录）",
+  "sourceUrl": "https://www.nowcoder.com/practice/a35ce98431874e3a820dbe4b2d0508b1?tpId=37&tqId=21224",
+  "timeLimit": 3000,
+  "description": [
+    "对于给定的由大小写字母、数字和空格混合构成的字符串 s，给定字符 c，按要求统计：",
+    "若 c 为大写字母或小写字母，统计 s 中 c 出现的次数（不区分大小写）。",
+    "若 c 为数字，统计 s 中 c 出现的次数。"
+  ],
+  "inputDesc": [
+    "第一行输入一个由字母、数字和空格组成的字符串 s，保证第一个和最后一个字符不是空格。",
+    "第二行输入一个字符 c，保证为字母或数字。"
+  ],
+  "outputDesc": [
+    "输出一个整数，表示字符 c 在字符串 s 中出现的次数。"
+  ],
+  "notes": [
+    "如果 c 是字母，大小写形式都计入。例如 c = 'o' 时，'O' 和 'o' 都算。",
+    "字符串中间的空格需要保留，读取整行时不要使用 next() / split() 按空白切分。"
+  ],
+  "examples": [
+    {
+      "input": "HELLONowcoder123\no\n",
+      "output": "3",
+      "explanation": "字符串中的 O、o、o 都计入，共 3 次。"
+    },
+    {
+      "input": "H E L L O Nowcoder123\n1\n",
+      "output": "1",
+      "explanation": "字符串中间有空格，数字 1 出现 1 次。"
+    }
+  ],
+  "starter": {
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String s = sc.nextLine();\n        String c = sc.nextLine();\n\n        // 在此编写你的代码\n\n        System.out.println(0);\n    }\n}\n",
+    "python": "import sys\n\ns = sys.stdin.readline().rstrip('\\r\\n')\nc = sys.stdin.readline().strip()\n\n# 在此编写你的代码\n\nprint(0)\n",
+    "javascript": "const fs = require('fs');\nconst lines = fs.readFileSync(0, 'utf8').split(/\\r?\\n/);\nconst s = lines[0] || '';\nconst c = (lines[1] || '').trim();\n\n// 在此编写你的代码\n\nconsole.log(0);\n"
+  },
+  "solution": {
+    "title": "遍历统计（大小写归一化）",
+    "approach": [
+      "读取整行字符串 s 和字符 c，注意保留 s 中间的空格。",
+      "如果 c 是字母，把字符都转成小写后比较；如果 c 是数字，直接比较即可。",
+      "统一写法：把 c 和 s 中每个字符都转成小写再比较，数字转小写后不变，因此字母和数字两种情况都能覆盖。",
+      "遍历一次字符串统计次数，时间复杂度 O(|s|)，空间复杂度 O(1)。"
+    ],
+    "code": {
+      "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String s = sc.nextLine();\n        char target = sc.nextLine().trim().charAt(0);\n\n        int ans = 0;\n        if (Character.isDigit(target)) {\n            for (int i = 0; i < s.length(); i++) {\n                if (s.charAt(i) == target) ans++;\n            }\n        } else {\n            char lower = Character.toLowerCase(target);\n            for (int i = 0; i < s.length(); i++) {\n                if (Character.toLowerCase(s.charAt(i)) == lower) ans++;\n            }\n        }\n\n        System.out.println(ans);\n    }\n}\n",
+      "python": "import sys\n\ns = sys.stdin.readline().rstrip('\\r\\n')\nc = sys.stdin.readline().strip().lower()\n\nans = sum(1 for ch in s if ch.lower() == c)\nprint(ans)\n",
+      "javascript": "const fs = require('fs');\nconst lines = fs.readFileSync(0, 'utf8').split(/\\r?\\n/);\nconst s = lines[0] || '';\nconst c = (lines[1] || '').trim().toLowerCase();\n\nlet ans = 0;\nfor (const ch of s) {\n  if (ch.toLowerCase() === c) ans++;\n}\nconsole.log(ans);\n"
+    }
+  },
+  "tests": [
+    {
+      "input": "HELLONowcoder123\no\n",
+      "output": "3",
+      "sample": true
+    },
+    {
+      "input": "H E L L O Nowcoder123\n1\n",
+      "output": "1",
+      "sample": true
+    },
+    {
+      "input": "hello world\no\n",
+      "output": "2"
+    },
+    {
+      "input": "AaAa\na\n",
+      "output": "4"
+    },
+    {
+      "input": "123123\n2\n",
+      "output": "2"
+    },
+    {
+      "input": "abcXYZ\nz\n",
+      "output": "1"
+    },
+    {
+      "input": "a b c d\nb\n",
+      "output": "1"
+    },
+    {
+      "input": "0000\n0\n",
+      "output": "4"
+    },
+    {
+      "input": "Hello World 2024\n2\n",
+      "output": "2"
+    },
+    {
+      "input": "ZzYyXx\nY\n",
+      "output": "2"
+    },
+    {
+      "input": "qwerty\na\n",
+      "output": "0"
+    },
+    {
+      "input": "A1b2C3\n3\n",
+      "output": "1"
+    },
+    {
+      "input": "x y z x\ny\n",
+      "output": "1"
+    },
+    {
+      "input": "aaaaaaaaaaAAAAAAAAAA\na\n",
+      "output": "20"
+    }
+  ]
+}

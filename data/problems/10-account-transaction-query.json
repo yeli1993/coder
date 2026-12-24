@@ -1,0 +1,100 @@
+{
+  "id": "od-10-account-transaction-query",
+  "order": 10,
+  "title": "账户流水查询",
+  "difficulty": "中等",
+  "tags": ["前缀和", "二分查找", "数组"],
+  "source": "编程专项训练手册 · 第一部分 / 2026年11月25日 / 第1题 / 100分",
+  "timeLimit": 3000,
+  "description": [
+    "小明有一个银行账户，他按时间顺序进行了一系列操作。操作有两种：",
+    "存入：往账户里存入一笔钱。",
+    "查询：给定一个金额 x，问从开户到现在，最早在哪一次操作之后，账户余额首次达到或超过 x；如果当前余额始终没有达到 x，输出 -1。",
+    "注意：账户只有存入，没有取出。"
+  ],
+  "inputDesc": [
+    "整数 n：表示操作次数，1 ≤ n ≤ 10^5。",
+    "二维数组 ops：格式为 [[1, a], [2, x], ...]，1 表示存入，2 表示查询；[1, a] 表示存入 a 元（1 ≤ a ≤ 10^9），[2, x] 表示查询余额首次达到或超过 x 时的操作编号（1 ≤ x ≤ 10^18）。",
+    "本地判题输入与示例一致，为逗号分隔的参数列表。"
+  ],
+  "outputDesc": [
+    "对输入数组 ops 中的每个查询操作，输出一个整数，表示满足条件的最早操作编号（数组下标从 1 开始，包括存入和查询操作）；如果不存在，输出 -1。",
+    "如果输入没有查询操作，返回空数组。"
+  ],
+  "notes": [
+    "账户只有存入，余额随时间单调不降，因此可以使用二分查找。",
+    "查询只考虑当前操作及之前的存入，之后的操作不计入本次查询。"
+  ],
+  "examples": [
+    {
+      "input": "5,[[1,3],[1,7],[2,5],[2,8],[2,20]]",
+      "output": "[2,2,-1]",
+      "explanation": "第 1 次操作存入 3 元，余额 3；第 2 次操作存入 7 元，余额 10。查询 x=5：第 1 次后余额 3 不够，第 2 次后余额 10 够了，所以最早是第 2 次，输出 2。查询 x=8：同理输出 2。查询 x=20：总余额只有 10，永远达不到，输出 -1。"
+    },
+    {
+      "input": "4,[[1,100],[2,50],[1,1],[2,101]]",
+      "output": "[1,3]",
+      "explanation": "第 1 次操作存入 100 元，余额 100。查询 x=50：第 1 次后余额 100 就够了，输出 1。第 3 次操作存入 1 元，余额 101。查询 x=101：第 1 次后余额 100 不够，第 3 次后余额 101 够了，输出 3。"
+    }
+  ],
+  "starter": {
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // 本地输入为示例中的逗号分隔参数格式\n        // 在此编写你的代码\n    }\n}\n",
+    "python": "import sys, ast, re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\n# args 为按题目输入参数顺序排列的列表\n# 在此编写你的代码\n",
+    "javascript": "const fs = require('fs');\n\n// 本地输入为示例中的逗号分隔参数格式\n// 在此编写你的代码\n"
+  },
+  "solution": {
+    "title": "前缀余额 + 二分查找",
+    "approach": [
+      "按时间顺序遍历 ops，维护当前余额 balance，以及每个存入操作后的余额（单调递增）和对应操作编号。",
+      "遇到查询 x 时，在余额数组中二分查找第一个大于等于 x 的位置。若不存在，说明当前余额始终未达到 x，输出 -1；否则输出该余额对应存入操作的编号（1 开始计数）。",
+      "每个查询 O(log n)，总时间复杂度 O(n log n)，空间复杂度 O(n)。"
+    ],
+    "code": {
+      "python": "import sys, ast, re, json\nfrom bisect import bisect_left\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\nn = args[0]\nops = args[1]\n\nbalances = []\nbalance_ops = []\nbalance = 0\nanswers = []\n\nfor i, op in enumerate(ops, 1):\n    if op[0] == 1:\n        balance += op[1]\n        balances.append(balance)\n        balance_ops.append(i)\n    else:\n        x = op[1]\n        j = bisect_left(balances, x)\n        if j < len(balances):\n            answers.append(balance_ops[j])\n        else:\n            answers.append(-1)\n\nprint(json.dumps(answers, separators=(',', ':')))\n"
+    }
+  },
+  "tests": [
+    {
+      "input": "5,[[1,3],[1,7],[2,5],[2,8],[2,20]]",
+      "output": "[2,2,-1]",
+      "sample": true
+    },
+    {
+      "input": "4,[[1,100],[2,50],[1,1],[2,101]]",
+      "output": "[1,3]",
+      "sample": true
+    },
+    {
+      "input": "1,[[2,5]]",
+      "output": "[-1]"
+    },
+    {
+      "input": "2,[[1,5],[2,5]]",
+      "output": "[1]"
+    },
+    {
+      "input": "3,[[2,1],[1,10],[2,10]]",
+      "output": "[-1,2]"
+    },
+    {
+      "input": "3,[[1,1],[1,1],[2,2]]",
+      "output": "[2]"
+    },
+    {
+      "input": "4,[[1,1000000000],[1,1000000000],[2,2000000000],[2,2000000001]]",
+      "output": "[2,-1]"
+    },
+    {
+      "input": "3,[[1,5],[1,6],[1,7]]",
+      "output": "[]"
+    },
+    {
+      "input": "5,[[1,2],[2,3],[1,10],[2,12],[2,13]]",
+      "output": "[-1,3,-1]"
+    },
+    {
+      "input": "3,[[2,1000000000000000000],[1,1000000000000000000],[2,1000000000000000000]]",
+      "output": "[-1,2]"
+    }
+  ]
+}

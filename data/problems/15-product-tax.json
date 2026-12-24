@@ -1,0 +1,122 @@
+{
+  "id": "od-15-product-tax",
+  "order": 15,
+  "title": "商品计税金额计算",
+  "difficulty": "困难",
+  "tags": [
+    "迭代",
+    "去重",
+    "子集和",
+    "0-1背包"
+  ],
+  "source": "编程专项训练手册 · 第一部分 / 2026年11月22日 / 第3题 / 200分",
+  "timeLimit": 3000,
+  "description": [
+    "发票系统中商品计税后的最终金额为：商品单价 × 数量 + 税费；其中税费包括价内税和价外税，价内税已在商品价格中包含，无需再计算；价外税需要单独计算，且税额有上限。",
+    "现给定一件商品信息，包括 unitPrice、数量 quantity、税种列表 taxes（taxName、withinPriceFlag、accountingFlag、taxAmount），请按如下规则计算最终金额：",
+    "1. 去重：taxName 同名税种仅保留最后一个；",
+    "2. 税种分类：当 withinPriceFlag 和 accountingFlag 组合为 (N, Y) 时，为价外税；",
+    "3. 价外税计算：累计金额有上限，不能超过商品总价的一半 (商品单价 × 数量) / 2；每项价外税只能整体计入或不计入，需要在不超过上限的前提下使计入总金额最大。"
+  ],
+  "inputDesc": [
+    "unitPrice：商品单价，整数；",
+    "quantity：商品数量，整数；",
+    "taxes：商品税费列表，格式为 [taxName、withinPriceFlag、accountingFlag、taxAmount]，均为字符串；",
+    "范围：1 ≤ unitPrice ≤ 10000，1 ≤ quantity ≤ 1000，0 ≤ taxAmount ≤ 10000；",
+    "本地判题输入与示例一致，为逗号分隔的参数列表。"
+  ],
+  "outputDesc": [
+    "该商品计税后的最终金额。"
+  ],
+  "notes": [],
+  "examples": [
+    {
+      "input": "50,3,[[\"ICMS\",\"N\",\"Y\",\"15\"],[\"ICMS\",\"Y\",\"Y\",\"9\"],[\"IPI\",\"N\",\"Y\",\"8\"]]",
+      "output": "158",
+      "explanation": "商品总价 50×3=150，税上限 C=75。去重后 ICMS 保留最后一个 (Y,Y,9)，为价内税；IPI (N,Y,8) 为价外税。8 ≤ 75，全部计入，T=8，最终金额 150+8=158。"
+    },
+    {
+      "input": "100,2,[[\"ICMS\",\"Y\",\"Y\",\"18\"],[\"IPI\",\"N\",\"Y\",\"60\"],[\"COFINS\",\"N\",\"Y\",\"50\"],[\"ISS\",\"N\",\"Y\",\"40\"],[\"PIS\",\"N\",\"N\",\"5\"]]",
+      "output": "300",
+      "explanation": "商品总价 100×2=200，税上限 C=100。价外税 {60,50,40} 合计 150 > 100；选择 60+40=100，最终金额 200+100=300。"
+    },
+    {
+      "input": "100,1,[[\"IPI\",\"N\",\"Y\",\"80\"],[\"IPI\",\"N\",\"Y\",\"40\"],[\"COFINS\",\"N\",\"Y\",\"30\"]]",
+      "output": "140",
+      "explanation": "商品总价 100×1=100，税上限 C=50。去重后 IPI 保留 (N,Y,40)（80 被忽略）；价外税 {40,30} 合计 70 > 50；取 40，最终金额 100+40=140。"
+    }
+  ],
+  "starter": {
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // 本地输入为示例中的逗号分隔参数格式\n        // 在此编写你的代码\n    }\n}\n",
+    "python": "import sys, ast, re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\n# args 为按题目输入参数顺序排列的列表\n# 在此编写你的代码\n",
+    "javascript": "const fs = require('fs');\n\n// 本地输入为示例中的逗号分隔参数格式\n// 在此编写你的代码\n"
+  },
+  "solution": {
+    "title": "去重 + 0-1 子集和（bitset 优化）",
+    "approach": [
+      "先按 taxName 去重：倒序遍历 taxes，只保留每个税种第一次出现的记录（即原列表中的最后一条）。",
+      "筛选价外税：仅保留 withinPriceFlag = \"N\" 且 accountingFlag = \"Y\" 的记录，并将其 taxAmount 转为整数。",
+      "计算商品总价 total = unitPrice × quantity，价外税上限 cap = total / 2（向下取整）。",
+      "问题转化为 0-1 子集和：每个价外税只能整项选或不选，求不超过 cap 的最大可选金额。",
+      "用 Python 整数作为 bitset：第 i 位为 1 表示可以凑出金额 i；对每个税额 a 执行 mask |= mask << a，并用 cap 位掩码截断。",
+      "最终答案为 total + 不超过 cap 的最大可凑金额（mask.bit_length() - 1）。",
+      "时间复杂度 O(n × cap / word_size)（bitset 实现），空间复杂度 O(cap / word_size)。"
+    ],
+    "code": {
+      "python": "import sys, ast, re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\nunit_price, quantity, taxes = args[0], args[1], args[2]\ntotal = int(unit_price) * int(quantity)\ncap = total // 2\n\n# 去重：同名税种仅保留最后一个\nseen = set()\nunique = []\nfor tax in reversed(taxes):\n    name = tax[0]\n    if name in seen:\n        continue\n    seen.add(name)\n    unique.append(tax)\nunique.reverse()\n\namounts = []\nfor name, within_flag, accounting_flag, tax_amount in unique:\n    if within_flag == 'N' and accounting_flag == 'Y':\n        amounts.append(int(tax_amount))\n\n# 0-1 子集和：bitset 求不超过 cap 的最大可组成金额\nmask = 1\nlimit_mask = (1 << (cap + 1)) - 1\nfor amount in amounts:\n    if 0 < amount <= cap:\n        mask = (mask | (mask << amount)) & limit_mask\n\nbest = mask.bit_length() - 1\nprint(total + best)\n"
+    }
+  },
+  "tests": [
+    {
+      "input": "50,3,[[\"ICMS\",\"N\",\"Y\",\"15\"],[\"ICMS\",\"Y\",\"Y\",\"9\"],[\"IPI\",\"N\",\"Y\",\"8\"]]\n",
+      "output": "158",
+      "sample": true
+    },
+    {
+      "input": "100,2,[[\"ICMS\",\"Y\",\"Y\",\"18\"],[\"IPI\",\"N\",\"Y\",\"60\"],[\"COFINS\",\"N\",\"Y\",\"50\"],[\"ISS\",\"N\",\"Y\",\"40\"],[\"PIS\",\"N\",\"N\",\"5\"]]\n",
+      "output": "300",
+      "sample": true
+    },
+    {
+      "input": "100,1,[[\"IPI\",\"N\",\"Y\",\"80\"],[\"IPI\",\"N\",\"Y\",\"40\"],[\"COFINS\",\"N\",\"Y\",\"30\"]]\n",
+      "output": "140",
+      "sample": true
+    },
+    {
+      "input": "100,5,[]\n",
+      "output": "500"
+    },
+    {
+      "input": "10,1,[[\"A\",\"N\",\"Y\",\"100\"],[\"B\",\"N\",\"Y\",\"50\"]]\n",
+      "output": "10"
+    },
+    {
+      "input": "100,1,[[\"A\",\"N\",\"Y\",\"10\"],[\"A\",\"N\",\"Y\",\"30\"],[\"B\",\"Y\",\"Y\",\"20\"]]\n",
+      "output": "130"
+    },
+    {
+      "input": "100,2,[[\"A\",\"N\",\"Y\",\"50\"],[\"B\",\"N\",\"Y\",\"50\"],[\"C\",\"N\",\"Y\",\"100\"]]\n",
+      "output": "300"
+    },
+    {
+      "input": "10,2,[[\"A\",\"N\",\"Y\",\"0\"]]\n",
+      "output": "20"
+    },
+    {
+      "input": "100,2,[[\"A\",\"Y\",\"Y\",\"1000\"],[\"B\",\"N\",\"N\",\"1000\"],[\"C\",\"Y\",\"N\",\"1000\"],[\"D\",\"N\",\"Y\",\"100\"]]\n",
+      "output": "300"
+    },
+    {
+      "input": "3,3,[[\"A\",\"N\",\"Y\",\"5\"],[\"B\",\"N\",\"Y\",\"2\"]]\n",
+      "output": "11"
+    },
+    {
+      "input": "50,2,[[\"A\",\"N\",\"Y\",\"25\"],[\"A\",\"Y\",\"Y\",\"10\"],[\"B\",\"N\",\"Y\",\"30\"]]\n",
+      "output": "130"
+    },
+    {
+      "input": "10000,1000,[[\"A\",\"N\",\"Y\",\"10000\"],[\"B\",\"N\",\"Y\",\"4999999\"]]\n",
+      "output": "14999999"
+    }
+  ]
+}

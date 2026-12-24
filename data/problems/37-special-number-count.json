@@ -1,0 +1,109 @@
+{
+  "id": "od-37-special-number-count",
+  "order": 37,
+  "title": "统计特殊数字",
+  "difficulty": "中等",
+  "tags": [
+    "数论",
+    "枚举",
+    "递归"
+  ],
+  "source": "编程专项训练手册 · 第一部分 / 2026年9月16日 / 第1题 / 100分",
+  "timeLimit": 3000,
+  "description": [
+    "已知所有大于 1 的整数都可以被唯一分解成质数的乘积，我们把这组质数称为该整数的质因子；如：12 = 2×2×3，12 的质因子为 [2,3]；7 = 1×7，7 的质因子为 [7]。",
+    "现给定一个正整数 n 和一个质数列表 nums（数字严格递增），请统计数字 1~n 之中，有哪些数字的质因子仅出现在列表 nums 内，返回符合条件的数字数量。",
+    "注意：数字 1 无质因子，作为符合条件的数字纳入统计。",
+    "质数定义：大于 1 的自然数，除了 1 和它自身外不能被其他自然数整除的数。"
+  ],
+  "inputDesc": [
+    "整数 n：上限，1 ≤ n ≤ 10^12。",
+    "整数 m：质数列表的长度，1 ≤ m ≤ 5。",
+    "数组 nums：长度为 m 的质数列表，数字严格递增。",
+    "本地判题输入与示例一致，为逗号分隔的参数列表。"
+  ],
+  "outputDesc": [
+    "输出一个整数，表示 1~n 中质因子仅出现在 nums 内的数字数量。"
+  ],
+  "notes": [
+    "nums 中的数均为质数且严格递增，因此每个可能数字与一组非负指数一一对应，枚举时不会重复计数。"
+  ],
+  "examples": [
+    {
+      "input": "10,2,[2,3]",
+      "output": "7",
+      "explanation": "输入参数：上限 n=10，质数个数 m=2，允许质因子列表 [2,3]。统计所有 ≤10 且质因子仅为 2、3 的正整数：1（无质因子）、2（2）、3（3）、4（2）、6（2×3）、8（2）、9（3），共 7 个，返回结果 7。"
+    },
+    {
+      "input": "15,3,[2,3,5]",
+      "output": "11",
+      "explanation": "输入参数：上限 n=15，质数个数 m=3，允许质因子列表 [2,3,5]。统计所有 ≤15 且质因子仅为 2、3、5 的正整数：1（无质因子）、2（2）、3（3）、4（2）、5（5）、6（2×3）、8（2）、9（3）、10（2×5）、12（2×3）、15（3×5），共 11 个，返回结果 11。"
+    }
+  ],
+  "starter": {
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // 本地输入为示例中的逗号分隔参数列表\n        // 在此编写你的代码\n    }\n}\n",
+    "python": "import sys, ast, re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\n# 在此编写你的代码\n",
+    "javascript": "const fs = require('fs');\n\n// 本地输入为示例中的逗号分隔参数列表\n// 在此编写你的代码\n"
+  },
+  "solution": {
+    "title": "DFS 枚举质因子指数组合",
+    "approach": [
+      "符合条件的数恰好形如 p1^a1 × p2^a2 × ... × pm^am（ai ≥ 0）且不超过 n；nums 中是严格递增的质数，因此每个乘积唯一对应一个数。",
+      "定义 dfs(idx, cur)：当前已确定前 idx-1 个质数的指数、乘积为 cur。枚举第 idx 个质数的指数：依次尝试 cur × p^0、cur × p^1、cur × p^2 ...，只要乘积 ≤ n 就递归到 idx+1。",
+      "当 idx 到达 m 时，所有质数都已枚举完，当前乘积 cur 就是一个符合条件的数字，计数加 1。",
+      "初始调用 dfs(0, 1)，这样数字 1（所有指数均为 0）也会被纳入统计。",
+      "m ≤ 5、n ≤ 10^12 时符合条件的数字数量不大，DFS 总节点数与结果数量同阶；递归深度不超过 m ≤ 5。"
+    ],
+    "code": {
+      "python": "import sys, ast, re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\nn = args[0]\nif len(args) >= 3 and isinstance(args[1], int):\n    nums = args[2]\nelse:\n    nums = args[1]\n\nans = 0\n\n\ndef dfs(idx, cur):\n    global ans\n    if idx == len(nums):\n        ans += 1\n        return\n    p = nums[idx]\n    v = cur\n    while v <= n:\n        dfs(idx + 1, v)\n        v *= p\n\n\ndfs(0, 1)\nprint(ans)\n"
+    }
+  },
+  "tests": [
+    {
+      "input": "10,2,[2,3]",
+      "output": "7",
+      "sample": true
+    },
+    {
+      "input": "15,3,[2,3,5]",
+      "output": "11",
+      "sample": true
+    },
+    {
+      "input": "1,1,[2]",
+      "output": "1"
+    },
+    {
+      "input": "2,1,[2]",
+      "output": "2"
+    },
+    {
+      "input": "10,1,[2]",
+      "output": "4"
+    },
+    {
+      "input": "30,2,[5,7]",
+      "output": "4"
+    },
+    {
+      "input": "100,2,[2,3]",
+      "output": "20"
+    },
+    {
+      "input": "1000,3,[2,3,5]",
+      "output": "86"
+    },
+    {
+      "input": "1000000000000,1,[2]",
+      "output": "40"
+    },
+    {
+      "input": "1000000000000,1,[997]",
+      "output": "5"
+    },
+    {
+      "input": "1000000000000,5,[2,3,5,7,11]",
+      "output": "44696"
+    }
+  ]
+}

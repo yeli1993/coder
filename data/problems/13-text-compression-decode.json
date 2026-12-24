@@ -1,0 +1,111 @@
+{
+  "id": "od-13-text-compression-decode",
+  "order": 13,
+  "title": "智能文本压缩解码",
+  "difficulty": "简单",
+  "tags": ["字符串", "条件判断"],
+  "source": "编程专项训练手册 · 第一部分 / 2026年11月22日 / 第1题 / 100分",
+  "timeLimit": 3000,
+  "description": [
+    "某通信系统采用了一种特殊的文本压缩算法来传输数据，规则如下：",
+    "1. 连续重复的字符被压缩为“字符+重复次数”的格式。例如，\"aaabbc\" 会被压缩为 \"a3b2c1\"。",
+    "2. 原始字符串中的数字字符（0-9）在压缩时会被用方括号 [] 括起来，以区别于重复次数。例如，\"111222\" 会被压缩为 \"[1]3[2]3\"。",
+    "3. 非数字字符，直接与重复次数拼接。",
+    "请将压缩后的字符串还原为原始字符串。",
+    "注意：用例保证输入字符串格式正确，字符除字母外也可能是任意可打印 ASCII 字符（32-126）。"
+  ],
+  "inputDesc": [
+    "字符串 compressed：压缩后的字符串，保证格式正确。",
+    "本地判题输入与示例一致，为逗号分隔的参数列表。"
+  ],
+  "outputDesc": [
+    "输出还原后的原始字符串（按示例格式，字符串结果带双引号）。"
+  ],
+  "notes": [
+    "重复次数可能不止一位数。",
+    "数字字符在压缩串中以 [数字] 形式出现，解析时要与后面的重复次数区分开。"
+  ],
+  "examples": [
+    {
+      "input": "\"a3b2c1\"",
+      "output": "\"aaabbc\"",
+      "explanation": "a 重复 3 次，b 重复 2 次，c 重复 1 次。"
+    },
+    {
+      "input": "\"[1]3[2]3\"",
+      "output": "\"111222\"",
+      "explanation": "数字字符 \"1\" 重复 3 次，数字字符 \"2\" 重复 3 次，数字字符用方括号括起。"
+    },
+    {
+      "input": "\"a1[1]2\"",
+      "output": "\"a11\"",
+      "explanation": "字母 a 重复 1 次，数字字符 \"1\" 重复 2 次。"
+    }
+  ],
+  "starter": {
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // 本地输入为示例中的逗号分隔参数格式\n        // 在此编写你的代码\n    }\n}\n",
+    "python": "import sys, ast\n\nraw = sys.stdin.read().strip()\nargs = ast.literal_eval('[' + raw + ']')\n\n# args 为按题目输入参数顺序排列的列表\n# 在此编写你的代码\n",
+    "javascript": "const fs = require('fs');\n\n// 本地输入为示例中的逗号分隔参数格式\n// 在此编写你的代码\n"
+  },
+  "solution": {
+    "title": "从左到右扫描解析",
+    "approach": [
+      "从左到右扫描压缩字符串，每次解析一个“字符 + 重复次数”单元。",
+      "若当前字符是 '['，则到下一个 ']' 之间是原始的数字字符；否则当前字符本身就是原始字符（非数字字符）。",
+      "跳过字符部分后，读取紧随其后的一段连续数字作为重复次数，把该字符重复相应次数追加到结果中。",
+      "扫描结束即得到原始字符串；时间复杂度 O(压缩串长度 + 解压后长度)，空间复杂度 O(解压后长度)。"
+    ],
+    "code": {
+      "python": "import sys, ast, json\n\nraw = sys.stdin.read().strip()\nargs = ast.literal_eval('[' + raw + ']')\n\ns = args[0]\n\nresult = []\ni = 0\nn = len(s)\nwhile i < n:\n    if s[i] == '[' and i + 2 < n and s[i + 2] == ']' and s[i + 1].isdigit():\n        ch = s[i + 1]\n        i += 3\n    else:\n        ch = s[i]\n        i += 1\n\n    j = i\n    while j < n and s[j].isdigit():\n        j += 1\n    count = int(s[i:j])\n    i = j\n    result.append(ch * count)\n\nprint(json.dumps(''.join(result), ensure_ascii=False))\n"
+    }
+  },
+  "tests": [
+    {
+      "input": "\"a3b2c1\"",
+      "output": "\"aaabbc\"",
+      "sample": true
+    },
+    {
+      "input": "\"[1]3[2]3\"",
+      "output": "\"111222\"",
+      "sample": true
+    },
+    {
+      "input": "\"a1[1]2\"",
+      "output": "\"a11\"",
+      "sample": true
+    },
+    {
+      "input": "\"a1\"",
+      "output": "\"a\""
+    },
+    {
+      "input": "\"a10\"",
+      "output": "\"aaaaaaaaaa\""
+    },
+    {
+      "input": "\"[0]5\"",
+      "output": "\"00000\""
+    },
+    {
+      "input": "\" 3\"",
+      "output": "\"   \""
+    },
+    {
+      "input": "\"!2@3\"",
+      "output": "\"!!@@@\""
+    },
+    {
+      "input": "\"a2[9]1b1\"",
+      "output": "\"aa9b\""
+    },
+    {
+      "input": "\"[1]10\"",
+      "output": "\"1111111111\""
+    },
+    {
+      "input": "\"A2b1[7]3\"",
+      "output": "\"AAb777\""
+    }
+  ]
+}

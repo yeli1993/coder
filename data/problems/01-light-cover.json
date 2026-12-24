@@ -1,0 +1,79 @@
+{
+  "id": "light-cover",
+  "order": 1,
+  "title": "路灯覆盖",
+  "difficulty": "中等",
+  "tags": ["排序", "贪心"],
+  "source": "编程专项训练手册 · 第一部分 / 2026年12月6日 / 第1题 / 100分",
+  "timeLimit": 3000,
+  "description": [
+    "一条笔直的公路上有 n 个路段需要照明。每个路段是一个闭区间 [l, r]，表示从位置 l 到位置 r 的所有点都需要被照亮。",
+    "你可以在公路上的任意整数位置安装一盏路灯。一盏路灯能照亮以它为中心、半径为 R 的范围，即覆盖区间 [pos - R, pos + R]。",
+    "请问最少需要安装多少盏路灯，才能照亮所有给定的路段？"
+  ],
+  "inputDesc": [
+    "整数 n：表示路段的数量（1 ≤ n ≤ 10^5）。",
+    "整数 R：表示路灯照亮的半径（1 ≤ R ≤ 10^9）。",
+    "二维数组 roads：格式为 [[l, r], ...]，其中 [l, r] 表示一个路段的左端点和右端点，整数格式（1 ≤ l ≤ r ≤ 10^9）。",
+    "本地判题从标准输入读取，依次给出 n、R 和 n 组 l、r。支持示例中的 3,2,[[1,4],[3,6],[5,8]] 形式，也支持空格或换行分隔的 3 2 / 1 4 / 3 6 / 5 8 形式。用非数字字符作为分隔符读取所有整数最省事。"
+  ],
+  "outputDesc": [
+    "输出一个整数，表示最少需要安装的路灯数量。"
+  ],
+  "notes": [
+    "照亮一个路段，意味着该路段内的每一个点都必须被至少一盏路灯覆盖。",
+    "如果某个路段的长度大于 2R，则可能需要多盏路灯共同覆盖该路段。",
+    "路灯可以安装在任意整数位置，不限制在路段内部。",
+    "路灯覆盖的是闭区间，两个覆盖区间在端点处相接也算覆盖完整。"
+  ],
+  "examples": [
+    {
+      "input": "3,2,[[1,4],[3,6],[5,8]]",
+      "output": "2",
+      "explanation": "在整数位置 3 和 7 各安装一盏灯：位置 3 覆盖 [1, 5]，位置 7 覆盖 [5, 9]，三个路段全部被照亮。"
+    }
+  ],
+  "starter": {
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        // 兼容逗号/括号与空格/换行两种输入格式\n        Scanner sc = new Scanner(System.in).useDelimiter(\"[^0-9-]+\");\n        int n = sc.nextInt();\n        int R = sc.nextInt();\n\n        int[][] roads = new int[n][2];\n        for (int i = 0; i < n; i++) {\n            roads[i][0] = sc.nextInt();\n            roads[i][1] = sc.nextInt();\n        }\n\n        // 在此编写你的代码\n\n        System.out.println(0);\n    }\n}\n",
+    "python": "import sys, re\n\ndata = list(map(int, re.findall(r\"-?\\d+\", sys.stdin.read())))\nn, R = data[0], data[1]\nroads = [[data[2 + 2 * i], data[3 + 2 * i]] for i in range(n)]\n\n# 在此编写你的代码\n\nprint(0)\n",
+    "javascript": "const fs = require('fs');\nconst nums = (fs.readFileSync(0, 'utf8').match(/-?\\d+/g) || []).map(Number);\nconst n = nums[0], R = nums[1];\nconst roads = [];\nfor (let i = 0; i < n; i++) {\n  roads.push([nums[2 + 2 * i], nums[3 + 2 * i]]);\n}\n\n// 在此编写你的代码\n\nconsole.log(0);\n"
+  },
+  "solution": {
+    "title": "排序 + 贪心扫描（最优解）",
+    "approach": [
+      "先按左端点 l 升序排序，从左往右处理路段。",
+      "维护 covered：当前已经连续覆盖到的最右位置。",
+      "如果当前路段右端点 r <= covered，说明它已经被完全覆盖，直接跳过。",
+      "否则下一盏灯从 start = max(covered, l) 开始覆盖：若中间有空隙就从 l 开始；若已经覆盖到 covered，就从 covered 无缝接上。",
+      "每盏灯最多推进 2R，因此需要 k = max(1, ceil((r - start) / 2R)) 盏灯；单点区间也至少需要一盏。",
+      "更新 covered = start + k * 2R，继续处理下一个路段。",
+      "时间复杂度 O(n log n)（排序），扫描 O(n)；在通用比较模型下已经最优。",
+      "易错点：不能只把区间合并后分段计算，因为一盏灯可能跨过空隙同时覆盖两个路段（例如 R=5 时 [1,1] 和 [11,11] 只需一盏灯）。"
+    ],
+    "code": {
+      "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in).useDelimiter(\"[^0-9-]+\");\n        int n = sc.nextInt();\n        int R = sc.nextInt();\n\n        int[][] roads = new int[n][2];\n        for (int i = 0; i < n; i++) {\n            roads[i][0] = sc.nextInt();\n            roads[i][1] = sc.nextInt();\n        }\n\n        Arrays.sort(roads, (a, b) -> a[0] - b[0]);\n\n        long d = 2L * R;\n        long covered = -1;\n        long ans = 0;\n\n        for (int[] road : roads) {\n            long l = road[0], r = road[1];\n            if (r <= covered) continue;\n\n            long start = Math.max(covered, l);\n            long k = Math.max(1L, (r - start + d - 1) / d);\n\n            ans += k;\n            covered = start + k * d;\n        }\n\n        System.out.println(ans);\n    }\n}\n",
+      "python": "import sys, re\n\ndata = list(map(int, re.findall(r\"-?\\d+\", sys.stdin.read())))\nn, R = data[0], data[1]\nroads = [(data[2 + 2 * i], data[3 + 2 * i]) for i in range(n)]\nroads.sort()\n\nd = 2 * R\ncovered = -1\nans = 0\nfor l, r in roads:\n    if r <= covered:\n        continue\n    start = max(covered, l)\n    k = max(1, (r - start + d - 1) // d)\n    ans += k\n    covered = start + k * d\n\nprint(ans)\n",
+      "javascript": "const fs = require('fs');\nconst nums = (fs.readFileSync(0, 'utf8').match(/-?\\d+/g) || []).map(Number);\nconst n = nums[0], R = nums[1];\nconst roads = [];\nfor (let i = 0; i < n; i++) roads.push([nums[2 + 2 * i], nums[3 + 2 * i]]);\nroads.sort((a, b) => a[0] - b[0]);\n\nconst d = 2 * R;\nlet covered = -1, ans = 0;\nfor (const [l, r] of roads) {\n  if (r <= covered) continue;\n  const start = Math.max(covered, l);\n  const k = Math.max(1, Math.ceil((r - start) / d));\n  ans += k;\n  covered = start + k * d;\n}\nconsole.log(ans);\n"
+    }
+  },
+  "tests": [
+    { "input": "3,2,[[1,4],[3,6],[5,8]]\n", "output": "2", "sample": true },
+    { "input": "1 1\n1 1\n", "output": "1" },
+    { "input": "1 5\n1 11\n", "output": "1" },
+    { "input": "1 5\n1 12\n", "output": "2" },
+    { "input": "1 1\n1 1000000000\n", "output": "500000000" },
+    { "input": "1 1000000000\n1 1000000000\n", "output": "1" },
+    { "input": "2 5\n1 1\n11 11\n", "output": "1" },
+    { "input": "2 5\n1 1\n12 12\n", "output": "2" },
+    { "input": "3 3\n1 10\n2 3\n1 4\n", "output": "2" },
+    { "input": "3 4\n1 5\n4 9\n8 12\n", "output": "2" },
+    { "input": "5 1\n1 1\n4 4\n7 7\n10 10\n13 13\n", "output": "5" },
+    { "input": "4 3\n1 6\n5 10\n9 14\n13 18\n", "output": "3" },
+    { "input": "4 10\n1 2\n22 23\n43 44\n65 66\n", "output": "4" },
+    { "input": "3 7\n10 20\n10 20\n10 20\n", "output": "1" },
+    { "input": "2 2\n1 5\n5 9\n", "output": "2" },
+    { "input": "2 5\n1 10\n15 15\n", "output": "2" },
+    { "input": "5 4\n3 8\n9 14\n2 20\n15 17\n18 30\n", "output": "4" },
+    { "input": "4 100\n1 1\n201 201\n402 402\n603 603\n", "output": "3" }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "unique-problem-id",
+  "order": 3,
+  "title": "示例题目名称",
+  "difficulty": "简单",
+  "tags": ["标签一", "标签二"],
+  "source": "题目来源说明",
+  "timeLimit": 3000,
+  "description": [
+    "第一段题面。",
+    "第二段题面。"
+  ],
+  "inputDesc": [
+    "输入描述第一条。",
+    "输入描述第二条。"
+  ],
+  "outputDesc": [
+    "输出描述。"
+  ],
+  "notes": [
+    "注意事项一。",
+    "注意事项二。"
+  ],
+  "examples": [
+    {
+      "input": "1 1\n1 1\n",
+      "output": "1",
+      "explanation": "样例解释。"
+    }
+  ],
+  "starter": {
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // 在此编写你的代码\n        System.out.println(0);\n    }\n}\n",
+    "python": "import sys\n\n# 在此编写你的代码\nprint(0)\n",
+    "javascript": "const fs = require('fs');\n\n// 在此编写你的代码\nconsole.log(0);\n"
+  },
+  "solution": {
+    "title": "解题思路标题",
+    "approach": [
+      "第一步。",
+      "第二步。",
+      "复杂度分析。"
+    ],
+    "code": {
+      "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(0);\n    }\n}\n",
+      "python": "print(0)\n",
+      "javascript": "console.log(0);\n"
+    }
+  },
+  "tests": [
+    { "input": "1 1\n1 1\n", "output": "1", "sample": true },
+    { "input": "1 2\n3 4\n", "output": "0" }
+  ]
+}

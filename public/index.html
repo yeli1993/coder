@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>本地刷题 · Nowcoder Style Judge</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">N</div>
+        <div class="brand-text">
+          <strong>本地刷题</strong>
+          <span>Nowcoder Style Judge</span>
+        </div>
+      </div>
+      <div class="topbar-status">
+        <span class="status-dot"></span>
+        本地判题服务运行中
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-clear-progress" class="btn ghost small" type="button" title="清空本地保存的做题进度、代码和自测输入">清空进度</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <span>题目列表</span>
+          <span id="problem-count" class="count-pill">0</span>
+        </div>
+        <div class="sidebar-search">
+          <input id="problem-search" class="problem-search" type="search" placeholder="搜索题目 / 标签" autocomplete="off">
+        </div>
+        <div id="problem-list" class="problem-list">
+          <div class="sidebar-loading">正在加载题目…</div>
+        </div>
+        <div class="sidebar-footer">
+          <div class="progress-head">
+            <span>练习进度</span>
+            <span id="progress-text">0 / 0</span>
+          </div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+          <div class="sidebar-note">代码自动保存到本机浏览器</div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section class="statement-pane">
+          <div class="statement-tabs" role="tablist">
+            <button class="tab-btn active" data-tab="desc" type="button">题目描述</button>
+            <button class="tab-btn" data-tab="solution" type="button">题解</button>
+          </div>
+          <div id="statement-body" class="statement-body">
+            <div class="empty-state">正在加载题目…</div>
+          </div>
+        </section>
+
+        <section class="work-pane">
+          <div class="work-toolbar">
+            <div class="toolbar-left">
+              <div class="file-chip">
+                <span id="file-badge" class="file-badge java">JAVA</span>
+                <span id="file-name" class="file-name">Main.java</span>
+              </div>
+              <select id="language-select" class="select" aria-label="编程语言">
+                <option value="java">Java (OpenJDK 21)</option>
+                <option value="python">Python 3.11</option>
+                <option value="javascript">JavaScript (Node.js)</option>
+              </select>
+            </div>
+            <div class="toolbar-right">
+              <button id="btn-copy-code" class="btn ghost small" type="button" title="复制当前全部代码">复制代码</button>
+              <button id="btn-reset-code" class="btn ghost small" type="button" title="恢复为初始代码模板">重置代码</button>
+            </div>
+          </div>
+
+          <div class="editor-wrap">
+            <div id="editor" class="editor-host"></div>
+            <div id="editor-loading" class="editor-loading">
+              <span class="spinner"></span>
+              <span>正在加载代码编辑器…</span>
+            </div>
+          </div>
+
+          <div class="editor-statusbar">
+            <div class="status-left">
+              <span class="status-item status-file" id="status-file">Main.java</span>
+              <span class="status-item" id="cursor-pos">Ln 1, Col 1</span>
+              <span class="status-item">空格: 4</span>
+              <span class="status-item">UTF-8</span>
+            </div>
+            <div class="status-right">
+              <button id="syntax-status" class="syntax-status idle" type="button">
+                <span class="syntax-dot"></span>
+                <span id="syntax-text">等待语法检查</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="console-panel">
+            <div class="console-header">
+              <div class="console-tabs">
+                <button class="console-tab active" data-console="result" type="button">
+                  <span class="console-tab-icon">▶</span> 运行结果
+                </button>
+                <button class="console-tab" data-console="input" type="button">
+                  <span class="console-tab-icon">⌨</span> 自测输入
+                </button>
+              </div>
+              <div class="console-actions">
+                <span class="console-hint">Ctrl+Enter 运行</span>
+                <button id="btn-run" class="btn" type="button" title="使用自测输入运行代码 (Ctrl+Enter)">运行</button>
+                <button id="btn-submit" class="btn primary" type="button" title="运行全部测试点 (Ctrl+Shift+Enter)">提交</button>
+              </div>
+            </div>
+            <div id="console-result" class="console-body result-body">
+              <div class="empty-result">
+                <div class="empty-result-icon">&lt;/&gt;</div>
+                <div class="empty-result-title">准备就绪</div>
+                <div class="empty-result-desc">点击「运行」用自测输入调试代码，点击「提交」评测全部测试点。</div>
+              </div>
+            </div>
+            <div id="console-input" class="console-body input-body hidden">
+              <textarea id="custom-input" class="custom-input" spellcheck="false" placeholder="在这里输入自测数据…"></textarea>
+              <div class="input-toolbar">
+                <span class="input-tip">「运行」时会把这部分内容作为标准输入</span>
+                <button id="btn-fill-sample" class="btn ghost small" type="button">填入示例 1</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="vendor/monaco/vs/loader.js"></script>
+  <script>
+    window.__APP_BASE__ = (function () {
+      var path = window.location.pathname;
+      return path.endsWith('/') ? path : path.slice(0, path.lastIndexOf('/') + 1);
+    })();
+    window.MonacoEnvironment = {
+      getWorkerUrl: function (moduleId, label) {
+        var base = window.__APP_BASE__ + 'vendor/monaco/vs/';
+        if (label === 'json') return base + 'language/json/jsonWorker.js';
+        if (label === 'css' || label === 'scss' || label === 'less') return base + 'language/css/cssWorker.js';
+        if (label === 'html' || label === 'handlebars' || label === 'razor') return base + 'language/html/htmlWorker.js';
+        if (label === 'typescript' || label === 'javascript') return base + 'language/typescript/tsWorker.js';
+        return base + 'base/worker/workerMain.js';
+      }
+    };
+    if (window.require) {
+      window.require.config({ paths: { vs: window.__APP_BASE__ + 'vendor/monaco/vs' } });
+    }
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

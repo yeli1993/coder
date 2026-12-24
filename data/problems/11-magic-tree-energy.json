@@ -1,0 +1,107 @@
+{
+  "id": "od-11-magic-tree-energy",
+  "order": 11,
+  "title": "魔法树能量收集",
+  "difficulty": "中等",
+  "tags": ["递归", "DFS搜索", "二叉树"],
+  "source": "编程专项训练手册 · 第一部分 / 2026年11月25日 / 第2题 / 100分",
+  "timeLimit": 3000,
+  "description": [
+    "魔法树的树上每个节点含有能量，现给定一个能量值，请找出所有路径，从根到叶子的节点值之和等于目标能量值。叶子节点指左右子节点均为空的节点。",
+    "魔法树为二叉树，能量数值为整数（可正可负）；魔法树按层序遍历序列化，其中 # 表示空节点（null）。例如 [5, 4, 8, 11, #, 13, 4, 7, 2, #, #, 5, 1] 表示的树为：根节点 5，左子节点 4、右子节点 8；节点 4 的左子节点为 11；节点 8 的左子节点为 13、右子节点为 4；节点 11 的左子节点为 7、右子节点为 2；节点 4 的左子节点为 5、右子节点为 1。",
+    "查找目标值 22，符合条件的路径有两条：[5, 4, 11, 2]（和为 22）和 [5, 8, 4, 5]（和为 22），输出 [[5, 4, 11, 2], [5, 8, 4, 5]]。"
+  ],
+  "inputDesc": [
+    "二叉树层序遍历序列 tree：数组形式，其中 # 表示空节点（null），节点数量不超过 100，节点值范围 -10000 到 10000。",
+    "整数 target：目标能量值，范围 -10000 到 10000。",
+    "用例保证输入格式正确。",
+    "本地判题输入与示例一致，为逗号分隔的参数列表。"
+  ],
+  "outputDesc": [
+    "输出所有满足条件的根到叶子路径，每条路径以节点值数组表示，多个路径按二维数组形式输出。"
+  ],
+  "notes": [
+    "叶子节点指左右子节点均为空的节点。",
+    "输出路径如果有多个，按深度优先搜索从左到右遍历顺序依次输出。"
+  ],
+  "examples": [
+    {
+      "input": "[5, 4, 8, 11, #, 13, 4, 7, 2, #, #, 5, 1],22",
+      "output": "[[5,4,11,2],[5,8,4,5]]",
+      "explanation": "两条路径的和都等于 22。"
+    },
+    {
+      "input": "[1,2,3,#,2,#,1],5",
+      "output": "[[1,2,2],[1,3,1]]",
+      "explanation": "路径 [1, 2, 2] 和 [1, 3, 1] 的和都等于 5。"
+    },
+    {
+      "input": "[1],1",
+      "output": "[[1]]",
+      "explanation": "单节点树，根节点即叶子节点，路径和为 1 等于目标值。"
+    }
+  ],
+  "starter": {
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // 本地输入为示例中的逗号分隔参数格式\n        // 在此编写你的代码\n    }\n}\n",
+    "python": "import sys, ast, re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\n# args 为按题目输入参数顺序排列的列表\n# 在此编写你的代码\n",
+    "javascript": "const fs = require('fs');\n\n// 本地输入为示例中的逗号分隔参数格式\n// 在此编写你的代码\n"
+  },
+  "solution": {
+    "title": "层序建树 + DFS 回溯",
+    "approach": [
+      "按层序遍历序列用队列建树：根节点取序列第一个元素；之后每个非空节点依次从序列中取出接下来的两个元素作为左右子节点，# 或 None 表示空节点。",
+      "从根节点开始 DFS，维护当前路径 path 和当前路径和 total。",
+      "到达叶子节点（左右子节点均为空）时，若 total 等于 target，就把当前路径加入结果。",
+      "DFS 先左后右，因此结果天然按从左到右的深度优先顺序排列。",
+      "节点数不超过 100，时间复杂度 O(n)，空间复杂度 O(n)。"
+    ],
+    "code": {
+      "python": "import sys, ast, re, json\nfrom collections import deque\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\nvalues = args[0]\ntarget = args[1]\n\n\nclass Node:\n    __slots__ = ('val', 'left', 'right')\n\n    def __init__(self, val):\n        self.val = val\n        self.left = None\n        self.right = None\n\n\nif not values or values[0] is None:\n    print('[]')\nelse:\n    root = Node(values[0])\n    queue = deque([root])\n    i = 1\n    while queue and i < len(values):\n        node = queue.popleft()\n        if i < len(values):\n            v = values[i]\n            i += 1\n            if v is not None:\n                node.left = Node(v)\n                queue.append(node.left)\n        if i < len(values):\n            v = values[i]\n            i += 1\n            if v is not None:\n                node.right = Node(v)\n                queue.append(node.right)\n\n    result = []\n\n    def dfs(node, path, total):\n        if node is None:\n            return\n        path.append(node.val)\n        total += node.val\n        if node.left is None and node.right is None:\n            if total == target:\n                result.append(path[:])\n        else:\n            dfs(node.left, path, total)\n            dfs(node.right, path, total)\n        path.pop()\n\n    dfs(root, [], 0)\n    print(json.dumps(result, separators=(',', ':')))\n"
+    }
+  },
+  "tests": [
+    {
+      "input": "[5, 4, 8, 11, #, 13, 4, 7, 2, #, #, 5, 1],22",
+      "output": "[[5,4,11,2],[5,8,4,5]]",
+      "sample": true
+    },
+    {
+      "input": "[1,2,3,#,2,#,1],5",
+      "output": "[[1,2,2],[1,3,1]]",
+      "sample": true
+    },
+    {
+      "input": "[1],1",
+      "output": "[[1]]",
+      "sample": true
+    },
+    {
+      "input": "[1,2,3],3",
+      "output": "[[1,2]]"
+    },
+    {
+      "input": "[1,2,3],4",
+      "output": "[[1,3]]"
+    },
+    {
+      "input": "[1,2,#,3],6",
+      "output": "[[1,2,3]]"
+    },
+    {
+      "input": "[0,0,0],0",
+      "output": "[[0,0],[0,0]]"
+    },
+    {
+      "input": "[1,-2,-3],-4",
+      "output": "[]"
+    },
+    {
+      "input": "[1,-2,-3,-4],-5",
+      "output": "[[1,-2,-4]]"
+    },
+    {
+      "input": "[5],4",
+      "output": "[]"
+    }
+  ]
+}

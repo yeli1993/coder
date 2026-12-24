@@ -1,0 +1,131 @@
+{
+  "id": "od-28-transport-queue-schedule",
+  "order": 28,
+  "title": "物流运输队列调度优化",
+  "difficulty": "中等",
+  "tags": [
+    "队列",
+    "模拟"
+  ],
+  "source": "编程专项训练手册 · 第一部分 / 2026年10月18日 / 第1题 / 100分",
+  "timeLimit": 3000,
+  "description": [
+    "某物流公司有一个运输调度中心，负责处理等待运输的货物队列。每个货物有对应的优先级（1-100），优先级越高越应该优先运输。",
+    "调度规则如下：",
+    "1. 初始时，所有货物按到达顺序排列在等待队列中；",
+    "2. 每次从队首取出一个货物进行检查（每次检查操作耗时 1 个单位时间）；",
+    "3. 检查该货物的优先级是否为当前剩余等待队列中的最高优先级；",
+    "4. 如果是最高优先级，则该货物出队运输（运输时间 = 优先级值）；",
+    "5. 如果不是最高优先级，则将该货物移到队尾等待；",
+    "6. 重复上述过程直到队列为空。",
+    "总耗时 = 所有检查操作耗时 + 所有运输耗时；",
+    "给定货物优先级数组 priorities，请返回所有货物完成运输的总耗时。"
+  ],
+  "inputDesc": [
+    "一个整数数组 priorities（1 <= priorities.length <= 10^5），其中 priorities[i] 表示第 i 个到达货物的优先级（1-100）。",
+    "本地判题输入与示例一致，为逗号分隔的参数列表。"
+  ],
+  "outputDesc": [
+    "返回一个整数，表示所有货物完成运输的总耗时；如果数组长度或者货物优先级不在输入描述中的指定区间，返回 -1。"
+  ],
+  "notes": [],
+  "examples": [
+    {
+      "input": "[3, 1, 4, 2]",
+      "output": "18",
+      "explanation": "每次操作耗时 1（检查货物），若运输则额外加优先级值：\n- 操作1：检查 3，非最高(4)，移队尾，耗时 1；\n- 操作2：检查 1，非最高(4)，移队尾，耗时 1；\n- 操作3：检查 4，是最高，运输，耗时 1+4=5；\n- 操作4：检查 2，非最高(3)，移队尾，耗时 1；\n- 操作5：检查 3，是最高，运输，耗时 1+3=4；\n- 操作6：检查 1，非最高(2)，移队尾，耗时 1；\n- 操作7：检查 2，是最高，运输，耗时 1+2=3；\n- 操作8：检查 1，是最高，运输，耗时 1+1=2。\n总耗时 = 1+1+5+1+4+1+3+2 = 18。"
+    },
+    {
+      "input": "[5, 5, 5]",
+      "output": "18",
+      "explanation": "三个货物优先级相同，按顺序运输，每个耗时 5，共 15，加上 3 次检查，总耗时 18。"
+    }
+  ],
+  "starter": {
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // 本地输入为示例中的逗号分隔参数列表\n        // 参数顺序：[priorities]\n        // 在此编写你的代码\n        System.out.println(0);\n    }\n}\n",
+    "python": "import sys, ast, re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n# args = [priorities]\n\n# 在此编写你的代码\n\nprint(0)\n",
+    "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// 本地输入为示例中的逗号分隔参数列表\n// 参数顺序：[priorities]\n\n// 在此编写你的代码\n\nconsole.log(0);\n"
+  },
+  "solution": {
+    "title": "按优先级分组 + 树状数组模拟",
+    "approach": [
+      "所有货物的运输耗时之和固定为优先级之和，因此只需统计检查操作的总次数。",
+      "检查过程等价于按优先级从高到低依次运输：同一优先级的货物按照从当前队首开始的环形顺序依次出队。",
+      "用树状数组维护仍在队列中的货物位置，支持统计一段区间内的剩余货物数以及查找下一个剩余货物。",
+      "对每个优先级，从当前队首位置按环形顺序处理该优先级的每个位置 t：从队首到 t（含）之间仍在队列中的货物数量即为本段检查次数。",
+      "处理完 t 后将其从树状数组删除，并把队首移动到 t 之后的下一个剩余位置。",
+      "时间复杂度 O(n log n)，空间复杂度 O(n)。"
+    ],
+    "code": {
+      "python": "import sys\nimport ast\nimport bisect\nimport re\n\n\ndef main():\n    raw = sys.stdin.read().strip()\n    raw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\n    args = ast.literal_eval('[' + raw + ']')\n    priorities = args[0]\n\n    n = len(priorities)\n    if n < 1 or n > 100000 or any(p < 1 or p > 100 for p in priorities):\n        print(-1)\n        return\n\n    positions_by_priority = [[] for _ in range(101)]\n    for index, priority in enumerate(priorities):\n        positions_by_priority[priority].append(index)\n\n    bit = [0] * (n + 1)\n\n    def add(index, delta):\n        index += 1\n        while index <= n:\n            bit[index] += delta\n            index += index & -index\n\n    def prefix_count(end):\n        \"\"\"Number of active positions in [0, end).\"\"\"\n        total = 0\n        while end > 0:\n            total += bit[end]\n            end -= end & -end\n        return total\n\n    def kth(k):\n        \"\"\"0-based position of the k-th active item (k is 1-based).\"\"\"\n        index = 0\n        step = 1 << (n.bit_length())\n        while step:\n            nxt = index + step\n            if nxt <= n and bit[nxt] < k:\n                index = nxt\n                k -= bit[nxt]\n            step >>= 1\n        return index\n\n    for i in range(n):\n        add(i, 1)\n\n    total_checks = 0\n    pointer = 0\n    active = n\n\n    for priority in range(100, 0, -1):\n        positions = positions_by_priority[priority]\n        if not positions:\n            continue\n        start = bisect.bisect_left(positions, pointer)\n        ordered = positions[start:] + positions[:start]\n        for target in ordered:\n            if target >= pointer:\n                checks = prefix_count(target + 1) - prefix_count(pointer)\n            else:\n                checks = (prefix_count(n) - prefix_count(pointer)) + prefix_count(target + 1)\n            total_checks += checks\n            add(target, -1)\n            active -= 1\n            if active > 0:\n                left_active = prefix_count(target + 1)\n                if left_active < active:\n                    pointer = kth(left_active + 1)\n                else:\n                    pointer = kth(1)\n\n    print(total_checks + sum(priorities))\n\n\nif __name__ == '__main__':\n    main()\n"
+    }
+  },
+  "tests": [
+    {
+      "input": "[3, 1, 4, 2]\n",
+      "output": "18",
+      "sample": true
+    },
+    {
+      "input": "[5, 5, 5]\n",
+      "output": "18",
+      "sample": true
+    },
+    {
+      "input": "[1]\n",
+      "output": "2"
+    },
+    {
+      "input": "[100]\n",
+      "output": "101"
+    },
+    {
+      "input": "[1,1,1]\n",
+      "output": "6"
+    },
+    {
+      "input": "[2,1,1]\n",
+      "output": "7"
+    },
+    {
+      "input": "[1,2]\n",
+      "output": "6"
+    },
+    {
+      "input": "[2,3,1]\n",
+      "output": "11"
+    },
+    {
+      "input": "[100,1,100,1]\n",
+      "output": "207"
+    },
+    {
+      "input": "[]\n",
+      "output": "-1"
+    },
+    {
+      "input": "[0]\n",
+      "output": "-1"
+    },
+    {
+      "input": "[101]\n",
+      "output": "-1"
+    },
+    {
+      "input": "[3,3,1,2,2,1]\n",
+      "output": "19"
+    },
+    {
+      "input": "[100,99,98,97,96]\n",
+      "output": "495"
+    },
+    {
+      "input": "[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]\n",
+      "output": "420"
+    },
+    {
+      "input": "[5,5,4,4,3,3,2,2,1,1]\n",
+      "output": "40"
+    }
+  ]
+}

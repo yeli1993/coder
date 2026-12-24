@@ -1,0 +1,126 @@
+{
+  "id": "od-26-port-transport",
+  "order": 26,
+  "title": "港口运输",
+  "difficulty": "中等",
+  "tags": [
+    "二分查找",
+    "优先队列"
+  ],
+  "source": "编程专项训练手册 · 第一部分 / 2026年10月21日 / 第2题 / 100分",
+  "timeLimit": 3000,
+  "description": [
+    "你是一家物流公司的调度员。港口积压了 h 吨库存货物，需要全部发出。你的车队共有 n 辆货车。",
+    "第 i 辆货车每次可以装载 a[i] 吨货物，但每出一次车往返需要 c[i] 天：也就是说，如果第 i 辆货车在第 x 天出发，那么它下一次最早可以在第 x + c[i] 天出发。",
+    "每一天，你可以同时派出所有当前可用的货车。如果某天没有货车可用，则该天不开工不计运量，直接进入下一天。",
+    "计划开始时（第 1 天），所有货车都已是可用状态。请问你至少需要多少天，才能把全部 h 吨货物发出？",
+    "当港口库存的 h 吨货物全部完成装车发出（港口无剩余待运货物）时，视为目标达成。",
+    "说明：以货车装车出发为计时点，出发当日即计入发出量（扣除港口库存）；发车后的往返时间仅用于限制该车下一次最早发车日，不影响已计入的运量。"
+  ],
+  "inputDesc": [
+    "h：int，需要发出的货物总吨数，1 <= h <= 200000。",
+    "a：int[]，各辆货车每次能装载的吨数，长度为 n，1 <= a[i] <= 200000。",
+    "c：int[]，各辆货车往返一次所需的天数，长度为 n，1 <= c[i] <= 10000。",
+    "数组 a 与 c 长度相等（均为 n），且 1 <= n <= 200000。",
+    "本地判题输入与示例一致，为逗号分隔的参数列表。"
+  ],
+  "outputDesc": [
+    "返回值类型：int。",
+    "返回值含义：发出全部货物所需的最少天数。"
+  ],
+  "notes": [],
+  "examples": [
+    {
+      "input": "10,[6,3],[3,5]",
+      "output": "4",
+      "explanation": "第 1 天：两辆货车同时出发，运 6 + 3 = 9 吨；第 2、3 天：货车 1 下次最早第 4 天、货车 2 下次最早第 6 天，均不可用，停工；第 4 天：货车 1 出发，再发出 1 吨（最大可发 6 吨），库存 10 吨全部发出，达成目标。最少需要 4 天。"
+    },
+    {
+      "input": "80,[100],[2]",
+      "output": "1",
+      "explanation": "第 1 天，货车最大可发出 100 吨 > 总库存 80 吨，1 天即可达成目标。"
+    }
+  ],
+  "starter": {
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // 本地输入为示例中的逗号分隔参数列表\n        // 参数顺序：[h, a, c]\n        // 在此编写你的代码\n        System.out.println(0);\n    }\n}\n",
+    "python": "import sys, ast, re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n# args = [h, a, c]\n\n# 在此编写你的代码\n\nprint(0)\n",
+    "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// 本地输入为示例中的逗号分隔参数列表\n// 参数顺序：[h, a, c]\n\n// 在此编写你的代码\n\nconsole.log(0);\n"
+  },
+  "solution": {
+    "title": "二分答案 + 按周期计算运量",
+    "approach": [
+      "第 i 辆货车在 D 天内可出发的次数为 floor((D-1)/c[i]) + 1（第 1 天首发，此后每 c[i] 天一次）。",
+      "因此 D 天内的总运量为 sum(a[i] * (floor((D-1)/c[i]) + 1))，该值随 D 单调不减。",
+      "二分最小天数 D：下界取 1，上界取 (h-1)*max(c)+1（即使只用最慢的一辆车也能运完）。",
+      "每次 check 遍历 n 辆货车累加运量，达到 h 即提前返回。",
+      "时间复杂度 O(n log((h-1)*max(c)))，空间复杂度 O(1)。"
+    ],
+    "code": {
+      "python": "import sys\nimport ast\nimport re\n\n\ndef main():\n    raw = sys.stdin.read().strip()\n    raw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\n    args = ast.literal_eval('[' + raw + ']')\n    h = args[0]\n    a = args[1]\n    c = args[2]\n\n    def can_finish(days):\n        total = 0\n        for capacity, period in zip(a, c):\n            trips = (days - 1) // period + 1\n            total += capacity * trips\n            if total >= h:\n                return True\n        return False\n\n    lo = 1\n    hi = (h - 1) * max(c) + 1\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if can_finish(mid):\n            hi = mid\n        else:\n            lo = mid + 1\n    print(lo)\n\n\nif __name__ == '__main__':\n    main()\n"
+    }
+  },
+  "tests": [
+    {
+      "input": "10,[6,3],[3,5]\n",
+      "output": "4",
+      "sample": true
+    },
+    {
+      "input": "80,[100],[2]\n",
+      "output": "1",
+      "sample": true
+    },
+    {
+      "input": "1,[1],[1]\n",
+      "output": "1"
+    },
+    {
+      "input": "10,[1],[10000]\n",
+      "output": "90001"
+    },
+    {
+      "input": "5,[2,3],[2,3]\n",
+      "output": "1"
+    },
+    {
+      "input": "6,[2],[2]\n",
+      "output": "5"
+    },
+    {
+      "input": "7,[2],[2]\n",
+      "output": "7"
+    },
+    {
+      "input": "199999,[1],[1]\n",
+      "output": "199999"
+    },
+    {
+      "input": "100,[10,20,30],[10,10,10]\n",
+      "output": "11"
+    },
+    {
+      "input": "200000,[200000],[1]\n",
+      "output": "1"
+    },
+    {
+      "input": "200000,[1],[10000]\n",
+      "output": "1999990001"
+    },
+    {
+      "input": "10,[1,1,1],[10000,10000,10000]\n",
+      "output": "30001"
+    },
+    {
+      "input": "100,[1,2,4,8],[1,2,3,4]\n",
+      "output": "18"
+    },
+    {
+      "input": "50,[7,11,13],[5,7,9]\n",
+      "output": "10"
+    },
+    {
+      "input": "37,[5,9,6,4,8],[7,3,5,9,2]\n",
+      "output": "3"
+    }
+  ]
+}

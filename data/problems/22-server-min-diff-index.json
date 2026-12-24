@@ -1,0 +1,128 @@
+{
+  "id": "od-22-server-min-diff-index",
+  "order": 22,
+  "title": "寻找服务器组的最小差值下标",
+  "difficulty": "简单",
+  "tags": [
+    "前缀和",
+    "数组"
+  ],
+  "source": "编程专项训练手册 · 第一部分 / 2026年11月8日 / 第1题 / 100分",
+  "timeLimit": 3000,
+  "description": [
+    "某数据中心有 N 台服务器按编号顺序排列，第 i 台服务器当前承载的负载数为 nums[i]。运维系统需要选择一台服务器作为分界点，将其左侧的所有服务器划归为 A 集群，右侧的所有服务器划归为 B 集群（分界点本身不计入任一集群），使得两个集群的负载总量差值绝对值最小，从而实现负载均衡。",
+    "若分界点选在最左端，A 集群负载视为 0；选在最右端，B 集群负载视为 0。",
+    "若存在多个负载差值最小的分界点，返回最左侧的服务器编号。"
+  ],
+  "inputDesc": [
+    "整数数组 nums：nums[i] 表示第 i 台服务器的负载数，格式如 [1,7,3,6,5,6]。",
+    "1 <= nums.length <= 10^4。",
+    "-1000 <= nums[i] <= 1000。",
+    "本地判题输入与示例一致，为逗号分隔的参数列表。"
+  ],
+  "outputDesc": [
+    "一个整数，表示选为分界点的服务器下标（从 0 开始）。"
+  ],
+  "notes": [],
+  "examples": [
+    {
+      "input": "[1, 7, 3, 6, 5, 6]",
+      "output": "3",
+      "explanation": "下标 3 的左侧和 = nums[0] + nums[1] + nums[2] = 1 + 7 + 3 = 11，右侧和 = nums[4] + nums[5] = 5 + 6 = 11，绝对差值 = |11 - 11| = 0，这是最小的差值。"
+    },
+    {
+      "input": "[1, 2, 3]",
+      "output": "1",
+      "explanation": "下标 0：左侧和 = 0，右侧和 = 2 + 3 = 5，差值 = 5；下标 1：左侧和 = 1，右侧和 = 3，差值 = 2；下标 2：左侧和 = 1 + 2 = 3，右侧和 = 0，差值 = 3。最小差值是 2，对应下标 1。"
+    },
+    {
+      "input": "[2, 1, -1]",
+      "output": "0",
+      "explanation": "下标 0：左侧和 = 0，右侧和 = 1 + (-1) = 0，差值 = 0；下标 1：左侧和 = 2，右侧和 = -1，差值 = 3；下标 2：左侧和 = 2 + 1 = 3，右侧和 = 0，差值 = 3。最小差值是 0，对应下标 0。"
+    },
+    {
+      "input": "[5]",
+      "output": "0",
+      "explanation": "只有一个元素，左侧和 = 0，右侧和 = 0，差值 = 0。"
+    }
+  ],
+  "starter": {
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // 本地输入为示例中的逗号分隔参数列表\n        // 参数顺序：[nums]\n        // 在此编写你的代码\n        System.out.println(0);\n    }\n}\n",
+    "python": "import sys, ast, re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n# args = [nums]\n\n# 在此编写你的代码\n\nprint(0)\n",
+    "javascript": "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\n// 本地输入为示例中的逗号分隔参数列表\n// 参数顺序：[nums]\n\n// 在此编写你的代码\n\nconsole.log(0);\n"
+  },
+  "solution": {
+    "title": "前缀和一次遍历",
+    "approach": [
+      "先求出数组总和 total。",
+      "从左到右枚举分界点下标 i，维护左侧元素之和 left，则右侧和为 total - left - nums[i]。",
+      "计算 abs(left - right)，若严格小于当前最优差值则更新答案；由于按下标从小到大枚举，相等时自然保留更靠左的下标。",
+      "时间复杂度 O(n)，空间复杂度 O(1)。"
+    ],
+    "code": {
+      "python": "import sys\nimport ast\nimport re\n\n\ndef main():\n    raw = sys.stdin.read().strip()\n    raw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\n    args = ast.literal_eval('[' + raw + ']')\n    nums = args[0]\n\n    total = sum(nums)\n    left = 0\n    best_diff = float('inf')\n    best_idx = 0\n    for i, x in enumerate(nums):\n        right = total - left - x\n        diff = abs(left - right)\n        if diff < best_diff:\n            best_diff = diff\n            best_idx = i\n        left += x\n    print(best_idx)\n\n\nif __name__ == '__main__':\n    main()\n"
+    }
+  },
+  "tests": [
+    {
+      "input": "[1, 7, 3, 6, 5, 6]\n",
+      "output": "3",
+      "sample": true
+    },
+    {
+      "input": "[1, 2, 3]\n",
+      "output": "1",
+      "sample": true
+    },
+    {
+      "input": "[2, 1, -1]\n",
+      "output": "0",
+      "sample": true
+    },
+    {
+      "input": "[5]\n",
+      "output": "0",
+      "sample": true
+    },
+    {
+      "input": "[0]\n",
+      "output": "0"
+    },
+    {
+      "input": "[1, 1]\n",
+      "output": "0"
+    },
+    {
+      "input": "[-1, -1, -1, -1]\n",
+      "output": "1"
+    },
+    {
+      "input": "[1000, -1000, 1000, -1000, 1000]\n",
+      "output": "0"
+    },
+    {
+      "input": "[3, -1, 2]\n",
+      "output": "0"
+    },
+    {
+      "input": "[1, 2, 3, 4, 5]\n",
+      "output": "3"
+    },
+    {
+      "input": "[10, -10, 10, -10]\n",
+      "output": "0"
+    },
+    {
+      "input": "[7, 1, 5, 3, 6, 4]\n",
+      "output": "3"
+    },
+    {
+      "input": "[-5, 3, -2, 8, -1, 4, 7, -6, 2, 9]\n",
+      "output": "8"
+    },
+    {
+      "input": "[0, 0, 0, 0, 0, 0]\n",
+      "output": "0"
+    }
+  ]
+}

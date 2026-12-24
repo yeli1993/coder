@@ -1,0 +1,9 @@
+{
+  "name": "local-nowcoder-practice",
+  "version": "1.0.0",
+  "private": true,
+  "description": "本地模拟牛客网在线编程练习环境（零依赖，内置 Monaco Editor）",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "id": "od-42-sensor-packet-parser",
+  "order": 42,
+  "title": "嵌入式传感器寄存器数据解析",
+  "difficulty": "中等",
+  "tags": [
+    "位运算",
+    "编程基础"
+  ],
+  "source": "编程专项训练手册 · 第一部分 / 2026年9月6日 / 第3题 / 200分",
+  "timeLimit": 3000,
+  "description": [
+    "系统从传感器的某个寄存器读取一个 32 位的 int 型整数 packet。请按如下要求解析输入数据，然后按十进制格式输出结果。",
+    "该数据的二进制结构定义如下：",
+    "bit0（最低位）：状态。1 表示传感器正常，0 表示传感器故障。",
+    "bit1~bit2：寄存器 ID，取值 0~3。",
+    "bit3：数据类型。1 表示变长数据类型，0 表示固定长度数据类型。",
+    "bit4~bit11：数据修正因子。",
+    "bit12~bit15：数据有效长度，取值 0~15，数据类型为 1 时才生效。",
+    "bit16~bit30：数据。数据类型为 1 时，从低到高依据数据有效长度确定实际有效数据位；数据类型为 0 时，全部为有效数据位。",
+    "bit31：数据奇偶校验位。数据位中的所有有效数据位与奇偶校验位中 1 的个数为偶数，表示数据校验通过；否则为不通过。",
+    "解析流程：",
+    "1. 检查状态，如果传感器故障（状态为 0），返回 -1。",
+    "2. 检查数据奇偶校验是否通过，不通过则返回 -2。",
+    "3. 数据类型为 1 时，数据有效长度如果为 0，则返回 -3。",
+    "4. 寄存器 ID 为 0 时：返回有效数据与数据修正因子按位与的结果。",
+    "5. 寄存器 ID 为 1 时：返回有效数据与数据修正因子按位或的结果。",
+    "6. 寄存器 ID 为 2 时：返回有效数据与数据修正因子按位异或的结果。",
+    "7. 寄存器 ID 为 3 时：返回有效数据与数据修正因子按位同或的结果。",
+    "注：解析流程中 4、5、6、7 步骤的结果返回前需要和 0x0FFFFFFF 取与。"
+  ],
+  "inputDesc": [
+    "整数 packet：传感器寄存器读取到的 32 位整数的十进制表示。",
+    "本地判题输入与示例一致，为逗号分隔的参数列表。"
+  ],
+  "outputDesc": [
+    "输出一个整数，表示解析结果；解析失败时按流程返回 -1、-2 或 -3。"
+  ],
+  "notes": [
+    "packet 按 32 位无符号位模式解析；若输入为负数，先与 0xFFFFFFFF 取与后再按位段提取。",
+    "数据类型为 1 时只取数据字段的低“有效长度”位参与校验与运算；数据类型为 0 时 15 位数据字段全部有效。",
+    "寄存器 ID 为 3 时执行同或：~(有效数据 ^ 数据修正因子)，返回前与 0x0FFFFFFF 取与。"
+  ],
+  "examples": [
+    {
+      "input": "343873",
+      "output": "4",
+      "explanation": "正常解析（寄存器 ID = 0，& 运算）。输入 packet = 0x00053F41（十进制 343873），二进制：0000 0000 0000 0101 0011 1111 0100 0001。分析：bit0 = 1；bit1~2 = 00；bit3 = 0；bit4~11 = 1111 0100；bit12~15 = 0011；bit16~30 = 000 0000 0000 0101；bit31 = 0。解析流程：状态检查：状态为 1，正常。数据提取：数据类型为 0，实际数据为 0x0005。奇偶校验：数据 0x0005（二进制 101）有 2 个 1，校验位为 0，总数 2+0=2（偶数），校验通过。运算：寄存器 ID 为 0，执行与运算：0x05 & 0xF4，即 0000 0101 (5) & 1111 0100 (244) = 0000 0100，结果为 4（十进制）。输出：4。"
+    },
+    {
+      "input": "0",
+      "output": "-1",
+      "explanation": "输入 packet = 0x00000000（十进制 0），二进制：0000 0000 0000 0000 0000 0000 0000 0000。分析：bit0 = 0（表示异常），返回 -1。"
+    }
+  ],
+  "starter": {
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // 本地输入为示例中的逗号分隔参数列表\n        // 在此编写你的代码\n    }\n}\n",
+    "python": "import sys, ast, re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\n# 在此编写你的代码\n",
+    "javascript": "const fs = require('fs');\n\n// 本地输入为示例中的逗号分隔参数列表\n// 在此编写你的代码\n"
+  },
+  "solution": {
+    "title": "按位段提取 + 依次校验与运算",
+    "approach": [
+      "先把 packet 转成 32 位无符号位模式：packet &= 0xFFFFFFFF（兼容负数十进制输入）。",
+      "按位段提取字段：status = packet & 1；寄存器 ID = (packet >> 1) & 3；数据类型 = (packet >> 3) & 1；数据修正因子 = (packet >> 4) & 0xFF；有效长度 = (packet >> 12) & 0xF；数据 = (packet >> 16) & 0x7FFF；奇偶校验位 = (packet >> 31) & 1。",
+      "确定有效数据：数据类型为 1 时取数据字段低“有效长度”位，即 data & ((1 << validLen) - 1)；数据类型为 0 时 15 位数据全部有效。",
+      "按流程校验：状态为 0 返回 -1；有效数据中 1 的个数加校验位后为奇数（不是偶数）返回 -2；数据类型为 1 且有效长度为 0 返回 -3。",
+      "按寄存器 ID 计算：0 → 有效数据 & 修正因子；1 → 有效数据 | 修正因子；2 → 有效数据 ^ 修正因子；3 → ~(有效数据 ^ 修正因子)（同或）。最后与 0x0FFFFFFF 取与并输出。",
+      "每条测试均为 O(1) 位运算，空间复杂度 O(1)。"
+    ],
+    "code": {
+      "python": "import sys, ast, re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\npacket = args[0] & 0xFFFFFFFF\n\nstatus = packet & 1\nif status == 0:\n    print(-1)\n    raise SystemExit\n\nreg_id = (packet >> 1) & 0x3\ndata_type = (packet >> 3) & 1\ncorrection = (packet >> 4) & 0xFF\nvalid_len = (packet >> 12) & 0xF\ndata = (packet >> 16) & 0x7FFF\nparity = (packet >> 31) & 1\n\nif data_type == 1:\n    valid_data = data & ((1 << valid_len) - 1)\nelse:\n    valid_data = data\n\nif (bin(valid_data).count('1') + parity) % 2 != 0:\n    print(-2)\n    raise SystemExit\n\nif data_type == 1 and valid_len == 0:\n    print(-3)\n    raise SystemExit\n\nif reg_id == 0:\n    result = valid_data & correction\nelif reg_id == 1:\n    result = valid_data | correction\nelif reg_id == 2:\n    result = valid_data ^ correction\nelse:\n    result = ~(valid_data ^ correction)\n\nprint(result & 0x0FFFFFFF)\n"
+    }
+  },
+  "tests": [
+    {
+      "input": "343873",
+      "output": "4",
+      "sample": true
+    },
+    {
+      "input": "0",
+      "output": "-1",
+      "sample": true
+    },
+    {
+      "input": "8060933",
+      "output": "123"
+    },
+    {
+      "input": "4294905844",
+      "output": "-1"
+    },
+    {
+      "input": "2147811329",
+      "output": "-2"
+    },
+    {
+      "input": "9",
+      "output": "-3"
+    },
+    {
+      "input": "655443",
+      "output": "15"
+    },
+    {
+      "input": "786597",
+      "output": "6"
+    },
+    {
+      "input": "786599",
+      "output": "268435449"
+    },
+    {
+      "input": "4294904481",
+      "output": "170"
+    },
+    {
+      "input": "2147434585",
+      "output": "5"
+    },
+    {
+      "input": "2147233787",
+      "output": "255"
+    },
+    {
+      "input": "3661406461",
+      "output": "563"
+    },
+    {
+      "input": "-1",
+      "output": "268402943"
+    },
+    {
+      "input": "-2147483648",
+      "output": "-1"
+    },
+    {
+      "input": "2147483647",
+      "output": "-2"
+    },
+    {
+      "input": "1234567890",
+      "output": "-1"
+    }
+  ]
+}

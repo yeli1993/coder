@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HJ171 排座椅 · 代码逐行执行</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --text: #172033;
+    --muted: #64748b;
+    --line: #e5eaf2;
+    --blue: #2563eb;
+    --blue-soft: #eef4ff;
+    --orange: #f97316;
+    --orange-soft: #fff4e8;
+    --purple: #7c3aed;
+    --purple-soft: #f3eeff;
+    --green: #10b981;
+    --green-soft: #e9fbf4;
+    --seat: 58px;
+    --gap: 14px;
+    --mono: "JetBrains Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 8% 0%, rgba(37, 99, 235, 0.08), transparent 34%),
+      radial-gradient(circle at 94% 8%, rgba(249, 115, 22, 0.08), transparent 32%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.65;
+  }
+
+  button { font-family: inherit; }
+
+  .page {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 16px 22px 42px;
+  }
+
+  .hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--blue);
+    background: var(--blue-soft);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(24px, 3vw, 30px);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .subtitle {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .hero-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #475569;
+    background: #fff;
+    border: 1px solid var(--line);
+    text-decoration: none;
+  }
+
+  .pill:hover {
+    color: var(--blue);
+    border-color: #bfdbfe;
+    background: var(--blue-soft);
+  }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(420px, 0.98fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 12px 34px rgba(15, 23, 42, 0.055);
+  }
+
+  .stage-card { padding: 18px 20px 20px; }
+
+  .stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .stage-head h2 { margin: 0; font-size: 17px; }
+
+  .stage-head p {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+  .legend i {
+    display: inline-block;
+    width: 18px;
+    height: 8px;
+    border-radius: 999px;
+  }
+
+  .legend .row-dot { background: linear-gradient(90deg, #fb923c, #f97316); }
+  .legend .col-dot { background: linear-gradient(90deg, #a78bfa, #7c3aed); }
+
+  .pair-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 9px;
+  }
+
+  .pair-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px 4px 6px;
+    border-radius: 999px;
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    font-size: 11.5px;
+    color: #475569;
+    transition: all 0.2s ease;
+  }
+
+  .pair-chip .num {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 800;
+    font-size: 10px;
+  }
+
+  .pair-chip.active {
+    background: #fff;
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    color: var(--text);
+  }
+
+  .pair-chip.seen { opacity: 0.66; }
+
+  .pair-chip.separated {
+    background: var(--green-soft);
+    border-color: #bbf7d0;
+    color: #047857;
+  }
+
+  .pair-chip .state { font-weight: 700; }
+
+  /* 教室 */
+  .stage {
+    position: relative;
+    background: linear-gradient(180deg, #fbfdff, #f7faff);
+    border: 1px solid #e8eef7;
+    border-radius: 16px;
+    padding: 14px 12px 16px;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+  }
+
+  .classroom-layout {
+    display: grid;
+    grid-template-columns: 44px auto;
+    grid-template-rows: 24px auto;
+    column-gap: 6px;
+    row-gap: 7px;
+  }
+
+  .corner {
+    display: grid;
+    place-items: center;
+    font-size: 10.5px;
+    color: #94a3b8;
+  }
+
+  .col-labels {
+    display: grid;
+    grid-template-columns: repeat(5, var(--seat));
+    gap: var(--gap);
+  }
+
+  .row-labels {
+    display: grid;
+    grid-template-rows: repeat(4, var(--seat));
+    gap: var(--gap);
+  }
+
+  .col-label, .row-label {
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  .row-label { text-align: right; padding-right: 1px; white-space: nowrap; }
+
+  .classroom {
+    display: grid;
+    grid-template-columns: repeat(5, var(--seat));
+    grid-template-rows: repeat(4, var(--seat));
+    gap: var(--gap);
+  }
+
+  .seat {
+    position: relative;
+    width: var(--seat);
+    height: var(--seat);
+    border-radius: 11px;
+    background: #fff;
+    border: 1.5px solid #e2e8f0;
+    display: grid;
+    place-items: center;
+    transition: transform 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .seat-coord {
+    position: absolute;
+    bottom: 3px;
+    right: 5px;
+    font-family: var(--mono);
+    font-size: 8px;
+    color: #cbd5e1;
+  }
+
+  .seat-pair {
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.14);
+  }
+
+  .seat.pair-cell { border-width: 2px; }
+  .seat.pair-1 { background: #fff1f2; border-color: #fb7185; }
+  .seat.pair-1 .seat-pair { background: #ef4444; }
+  .seat.pair-2 { background: #eff6ff; border-color: #60a5fa; }
+  .seat.pair-2 .seat-pair { background: #3b82f6; }
+  .seat.pair-3 { background: #ecfdf5; border-color: #34d399; }
+  .seat.pair-3 .seat-pair { background: #10b981; }
+
+  .seat.dimmed { opacity: 0.28; filter: grayscale(0.4); }
+
+  .seat.active-pair {
+    animation: seatPulse 1.15s ease-in-out infinite;
+    z-index: 2;
+  }
+
+  @keyframes seatPulse {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-3px) scale(1.03); }
+  }
+
+  .seat.done-pair { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16); }
+
+  .seat.done-pair::after {
+    content: "✓";
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #10b981;
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+  }
+
+  .overlay-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 3;
+  }
+
+  .pair-line {
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 8 7;
+    opacity: 0.85;
+    transition: opacity 0.25s ease;
+  }
+
+  .pair-line.active { stroke-width: 6; opacity: 1; animation: dashMove 1.2s linear infinite; }
+  .pair-line.dimmed { opacity: 0.16; }
+  .pair-line.separated { opacity: 0.15; stroke-dasharray: 2 9; }
+
+  @keyframes dashMove { to { stroke-dashoffset: -30; } }
+
+  .overlay-gaps {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .gap-bar {
+    position: absolute;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .gap-bar.in { opacity: 1; transform: scale(1); }
+
+  .gap-bar.row {
+    height: 22px;
+    transform: scaleX(0.25);
+    background: linear-gradient(90deg, #fb923c, #f97316);
+    border: 1.5px solid #fff;
+  }
+
+  .gap-bar.row.in { transform: scaleX(1); }
+
+  .gap-bar.col {
+    width: 22px;
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    transform: scaleY(0.25);
+    background: linear-gradient(180deg, #a78bfa, #7c3aed);
+    border: 1.5px solid #fff;
+  }
+
+  .gap-bar.col.in { transform: scaleY(1); }
+
+  .gap-bar.ghost {
+    opacity: 0.92;
+    background: rgba(255, 255, 255, 0.88);
+    border: 2px dashed;
+    box-shadow: none;
+    text-shadow: none;
+  }
+
+  .gap-bar.ghost.row { color: #c2410c; border-color: #fb923c; }
+  .gap-bar.ghost.col { color: #6d28d9; border-color: #a78bfa; }
+  .gap-bar.ghost.chosen { background: #fff7ed; border-style: solid; }
+  .gap-bar.ghost.col.chosen { background: #f5f3ff; }
+
+  /* 计数 */
+  .counters {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .counter-group {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    padding: 9px 10px 10px;
+  }
+
+  .counter-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 7px;
+    flex-wrap: wrap;
+  }
+
+  .counter-title em {
+    margin-left: auto;
+    font-style: normal;
+    font-weight: 500;
+    font-size: 10.5px;
+    color: #94a3b8;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 800;
+  }
+
+  .tag.orange { color: #c2410c; background: var(--orange-soft); }
+  .tag.purple { color: #6d28d9; background: var(--purple-soft); }
+
+  .counter-cards { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .counter-card {
+    position: relative;
+    flex: 1 1 54px;
+    min-width: 54px;
+    background: #fff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 6px 4px 5px;
+    text-align: center;
+    transition: all 0.2s ease;
+  }
+
+  .counter-gap {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #64748b;
+  }
+
+  .counter-sub { font-size: 9px; color: #94a3b8; white-space: nowrap; }
+
+  .counter-score {
+    margin-top: 2px;
+    font-size: 18px;
+    line-height: 1.15;
+    font-weight: 800;
+    color: #334155;
+  }
+
+  .counter-card.zero .counter-score { color: #cbd5e1; }
+
+  .counter-check {
+    position: absolute;
+    top: -8px;
+    right: -4px;
+    background: var(--green);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+    border-radius: 999px;
+    padding: 2px 5px;
+    opacity: 0;
+    transform: scale(0.6);
+    transition: all 0.2s ease;
+  }
+
+  .row-group .counter-card.selected {
+    border-color: #fb923c;
+    background: #fffaf5;
+    transform: translateY(-2px);
+  }
+
+  .row-group .counter-card.selected .counter-score { color: #ea580c; }
+
+  .col-group .counter-card.selected {
+    border-color: #a78bfa;
+    background: #fbfaff;
+    transform: translateY(-2px);
+  }
+
+  .col-group .counter-card.selected .counter-score { color: #7c3aed; }
+
+  .counter-card.selected .counter-check { opacity: 1; transform: scale(1); }
+
+  .counter-card.bump { animation: cardBump 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+  @keyframes cardBump {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+  }
+
+  /* 右侧代码面板 */
+  .code-panel { padding: 18px 18px 18px; }
+
+  .step-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .step-count {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 6px;
+    background: #e8eef7;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #60a5fa, #2563eb);
+    transition: width 0.25s ease;
+  }
+
+  .step-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .step-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #eff6ff, #f5f3ff);
+    border: 1px solid #e0e7ff;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+  }
+
+  .step-title-row h2 {
+    margin: 0;
+    font-size: 21px;
+    line-height: 1.25;
+  }
+
+  .plain-box {
+    background: #fffaf0;
+    border: 1px solid #fde8c4;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+
+  .plain-label {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #b45309;
+    background: #ffedd5;
+    padding: 1px 6px;
+    border-radius: 5px;
+    margin-bottom: 4px;
+  }
+
+  .plain-box p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.72;
+    color: #3f2d16;
+  }
+
+  .plain-box b { color: #c2410c; }
+
+  /* 变量面板 */
+  .vars-panel {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 10px 10px;
+    margin-bottom: 10px;
+  }
+
+  .vars-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .vars-title span {
+    font-weight: 500;
+    color: #94a3b8;
+    font-size: 10.5px;
+  }
+
+  .scalar-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 7px;
+  }
+
+  .var-box {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 3px 5px;
+    min-width: 0;
+    transition: all 0.2s ease;
+  }
+
+  .var-name {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: #94a3b8;
+    line-height: 1.15;
+  }
+
+  .var-val {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .var-box.unset .var-val { color: #cbd5e1; font-weight: 500; }
+
+  .var-box.changed {
+    border-color: #fdba74;
+    background: #fff7ed;
+    box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.12);
+    animation: varPulse 0.55s ease;
+  }
+
+  .var-box.changed .var-val { color: #c2410c; }
+
+  @keyframes varPulse {
+    0% { transform: scale(0.94); }
+    60% { transform: scale(1.06); }
+    100% { transform: scale(1); }
+  }
+
+  .array-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 10px;
+  }
+
+  .array-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .array-name {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #64748b;
+    width: 48px;
+    flex-shrink: 0;
+  }
+
+  .array-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 2px 5px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: #334155;
+  }
+
+  .array-cell .idx { color: #94a3b8; font-size: 9px; }
+
+  .array-cell.on {
+    border-color: #86efac;
+    background: #f0fdf4;
+    color: #15803d;
+    font-weight: 700;
+  }
+
+  .array-row.changed .array-cell {
+    border-color: #fdba74;
+    background: #fff7ed;
+  }
+
+  .array-row.changed .array-cell .idx { color: #c2410c; }
+
+  .array-unset {
+    font-size: 11px;
+    color: #94a3b8;
+    font-family: var(--mono);
+  }
+
+  /* 代码框 */
+  .code-view {
+    background: #1b212c;
+    border-radius: 12px;
+    border: 1px solid #2a3444;
+    padding: 7px 0;
+    max-height: 224px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.58;
+    color: #cbd5e1;
+    margin-bottom: 9px;
+  }
+
+  .code-view::-webkit-scrollbar { width: 8px; }
+  .code-view::-webkit-scrollbar-thumb { background: #3b4658; border-radius: 6px; }
+  .code-view::-webkit-scrollbar-track { background: transparent; }
+
+  .code-line {
+    display: flex;
+    align-items: flex-start;
+    padding: 0 10px 0 0;
+    white-space: pre;
+    border-left: 3px solid transparent;
+    transition: background 0.18s ease;
+  }
+
+  .code-line .ln {
+    width: 36px;
+    flex-shrink: 0;
+    text-align: right;
+    padding-right: 10px;
+    color: #5f6f86;
+    user-select: none;
+    font-size: 10.5px;
+  }
+
+  .code-line .lc { flex: 1; }
+
+  .code-line.comment .lc { color: #7d8da6; font-style: italic; }
+
+  .code-line.active {
+    background: rgba(59, 130, 246, 0.22);
+    border-left-color: #60a5fa;
+  }
+
+  .code-line.active .ln { color: #bfdbfe; font-weight: 700; }
+
+  .code-line.active .lc { color: #fff; }
+
+  .output-box {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 11px;
+    padding: 8px 11px;
+    margin-bottom: 10px;
+  }
+
+  .output-box.hidden { display: none; }
+
+  .output-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #166534;
+    margin-bottom: 3px;
+  }
+
+  .output-box pre {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.55;
+    color: #15803d;
+    font-weight: 700;
+    white-space: pre-wrap;
+  }
+
+  .controls { display: flex; gap: 6px; margin-bottom: 9px; }
+
+  .btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    height: 34px;
+    padding: 0 8px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    flex: 1;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  .btn.primary {
+    background: linear-gradient(180deg, #3b82f6, #2563eb);
+    border-color: #2563eb;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);
+  }
+
+  .btn.primary:hover:not(:disabled) {
+    color: #fff;
+    background: linear-gradient(180deg, #2563eb, #1d4ed8);
+  }
+
+  .btn.soft {
+    background: var(--blue-soft);
+    border-color: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  .btn.ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--muted);
+    flex: 0.78;
+  }
+
+  .btn.ghost:hover:not(:disabled) {
+    background: #f1f5f9;
+    color: #334155;
+    border-color: transparent;
+  }
+
+  .step-hint {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 10.5px;
+    color: #94a3b8;
+  }
+
+  @media (max-width: 1060px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .code-view { max-height: 300px; }
+  }
+
+  @media (max-width: 700px) {
+    :root { --seat: 44px; --gap: 8px; }
+    .page { padding: 14px 10px 36px; }
+    .stage-card { padding: 13px 10px 14px; }
+    .classroom-layout { grid-template-columns: 34px auto; column-gap: 3px; }
+    .row-label, .col-label { font-size: 9px; }
+    .seat { border-radius: 8px; }
+    .seat-pair { width: 20px; height: 20px; font-size: 10px; }
+    .seat-coord { font-size: 6.5px; bottom: 2px; right: 2px; }
+    .counters { grid-template-columns: 1fr; }
+    .scalar-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .array-list { grid-template-columns: 1fr; }
+    .code-panel { padding: 13px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">代码逐行执行 · 样例演示</div>
+      <h1>HJ171 排座椅 · 看代码怎么跑</h1>
+      <p class="subtitle">左边看教室变化，右边看代码执行到哪一行、每个变量变成了什么。</p>
+    </div>
+    <div class="hero-right">
+      <a class="pill" href="hj171.html">← 看题目动画</a>
+      <a class="pill" href="../">刷题平台</a>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <section class="card stage-card">
+      <div class="stage-head">
+        <div>
+          <h2>教室现场</h2>
+          <p>4 行 × 5 列 · 3 对同学在交头接耳</p>
+        </div>
+        <div class="legend">
+          <span><i class="row-dot"></i>横向通道</span>
+          <span><i class="col-dot"></i>纵向通道</span>
+        </div>
+      </div>
+
+      <div class="pair-chips" id="pair-chips"></div>
+
+      <div class="stage" id="stage">
+        <div class="classroom-layout">
+          <div class="corner">行\列</div>
+          <div class="col-labels" id="col-labels"></div>
+          <div class="row-labels" id="row-labels"></div>
+          <div class="classroom" id="classroom"></div>
+        </div>
+        <svg class="overlay-svg" id="overlay-svg" aria-hidden="true"></svg>
+        <div class="overlay-gaps" id="overlay-gaps"></div>
+      </div>
+
+      <div class="counters">
+        <div class="counter-group row-group">
+          <div class="counter-title">
+            <span class="tag orange">横向</span> 行与行之间
+            <em>选 1 个</em>
+          </div>
+          <div class="counter-cards" id="row-counters"></div>
+        </div>
+        <div class="counter-group col-group">
+          <div class="counter-title">
+            <span class="tag purple">纵向</span> 列与列之间
+            <em>选 2 个</em>
+          </div>
+          <div class="counter-cards" id="col-counters"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card code-panel">
+      <div class="step-top">
+        <span class="step-count" id="step-count">第 1 步 / 共 31 步</span>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+
+      <div class="step-title-row">
+        <div class="step-icon" id="step-icon">📥</div>
+        <h2 id="step-title">读取输入</h2>
+      </div>
+
+      <div class="plain-box">
+        <div class="plain-label">这一步在做什么</div>
+        <p id="step-text"></p>
+      </div>
+
+      <div class="code-view" id="code-view"></div>
+
+      <div class="controls">
+        <button class="btn ghost" id="btn-prev" type="button">← 上一步</button>
+        <button class="btn primary" id="btn-next" type="button">下一步 →</button>
+        <button class="btn soft" id="btn-play" type="button">▶ 自动播放</button>
+        <button class="btn ghost" id="btn-reset" type="button">重置</button>
+      </div>
+
+      <div class="output-box hidden" id="output-box">
+        <div class="output-title">程序输出</div>
+        <pre id="output-lines"></pre>
+      </div>
+
+      <div class="vars-panel">
+        <div class="vars-title">变量现在是多少 <span>橙色 = 这一步刚变化</span></div>
+        <div class="scalar-grid" id="scalar-vars"></div>
+        <div class="array-list" id="array-vars"></div>
+      </div>
+
+      <div class="step-hint">也可以用键盘 ← → 切换步骤 · 自动播放约 2.2 秒一步</div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const N = 4;
+  const M = 5;
+
+  const PAIRS = [
+    { id: 1, a: [4, 2], b: [4, 3], color: '#ef4444', relation: '同一行' },
+    { id: 2, a: [2, 3], b: [3, 3], color: '#3b82f6', relation: '同一列' },
+    { id: 3, a: [2, 5], b: [2, 4], color: '#10b981', relation: '同一行' }
+  ];
+
+  const JAVA_CODE = `import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        int n = sc.nextInt(); // 4
+        int m = sc.nextInt(); // 5
+        int k = sc.nextInt(); // 1
+        int l = sc.nextInt(); // 2
+        int d = sc.nextInt(); // 3
+
+        // row[i]：第 i 行与第 i+1 行之间能隔开多少对同学
+        // col[j]：第 j 列与第 j+1 列之间能隔开多少对同学
+        int[] row = new int[n + 1]; // row = [0, 0, 0, 0, 0]
+        int[] col = new int[m + 1]; // col = [0, 0, 0, 0, 0, 0]
+
+        for (int t = 0; t < d; t++) {
+            int x1 = sc.nextInt(); // 第1轮4，第2轮2，第3轮2
+            int y1 = sc.nextInt(); // 第1轮2，第2轮3，第3轮5
+            int x2 = sc.nextInt(); // 第1轮4，第2轮3，第3轮2
+            int y2 = sc.nextInt(); // 第1轮3，第2轮3，第3轮4
+
+            if (x1 == x2) {
+                // 同一行：左右相邻，只能靠纵向通道隔开
+                int gap = Math.min(y1, y2); // 第1轮 gap=2，第3轮 gap=4
+                col[gap]++; // 第1轮后 col=[0,0,1,0,0,0]
+                            // 第3轮后 col=[0,0,1,0,1,0]
+            } else {
+                // 同一列：上下相邻，只能靠横向通道隔开
+                int gap = Math.min(x1, x2); // 第2轮 gap=2
+                row[gap]++; // 第2轮后 row=[0,0,1,0,0]
+            }
+        }
+
+        // 循环结束后：
+        // row = [0, 0, 1, 0, 0]
+        // col = [0, 0, 1, 0, 1, 0]
+
+        // 选计数最大的 k 个行间位置
+        boolean[] useRow = new boolean[n]; // [false, false, false, false]
+        for (int pick = 0; pick < k; pick++) {
+            int best = -1;
+            for (int i = 1; i < n; i++) {
+                if (useRow[i]) continue;
+                if (best == -1 || row[i] > row[best]) {
+                    best = i;
+                }
+            }
+            useRow[best] = true; // k=1 时：best=2，useRow[2]=true
+        }
+
+        // 选计数最大的 l 个列间位置
+        boolean[] useCol = new boolean[m]; // [false, false, false, false, false]
+        for (int pick = 0; pick < l; pick++) {
+            int best = -1;
+            for (int j = 1; j < m; j++) {
+                if (useCol[j]) continue;
+                if (best == -1 || col[j] > col[best]) {
+                    best = j;
+                }
+            }
+            useCol[best] = true; // 第1次选：best=2，useCol[2]=true
+                                 // 第2次选：best=4，useCol[4]=true
+        }
+
+        // 输出横向通道位置（i 从小到大，天然有序）
+        boolean first = true; // 控制空格
+        for (int i = 1; i < n; i++) {
+            if (!useRow[i]) continue;
+            if (!first) System.out.print(" ");
+            System.out.print(i); // i=2 时输出 2
+            first = false;
+        }
+        System.out.println(); // 第一行结果：2
+
+        // 输出纵向通道位置（j 从小到大，天然有序）
+        first = true;
+        for (int j = 1; j < m; j++) {
+            if (!useCol[j]) continue;
+            if (!first) System.out.print(" ");
+            System.out.print(j); // j=2 输出 2，j=4 输出 4
+            first = false;
+        }
+        System.out.println(); // 第二行结果：2 4
+    }
+}`;
+
+  const CODE_LINES = JAVA_CODE.split('\n');
+
+  function lineOf(text, occ = 0) {
+    let pos = 0;
+    let idx = -1;
+    for (let k = 0; k <= occ; k++) {
+      idx = JAVA_CODE.indexOf(text, pos);
+      if (idx < 0) return 1;
+      pos = idx + text.length;
+    }
+    return JAVA_CODE.slice(0, idx).split('\n').length;
+  }
+
+  // ---------- 生成代码执行帧 ----------
+  const V = {
+    n: '—', m: '—', k: '—', l: '—', d: '—',
+    t: '—', x1: '—', y1: '—', x2: '—', y2: '—', gap: '—',
+    pick: '—', best: '—', i: '—', j: '—', first: '—',
+    row: null, col: null, useRow: null, useCol: null
+  };
+
+  const visual = {
+    activePair: null,
+    seenPairs: [],
+    previews: [],
+    bars: false,
+    separated: false,
+    bump: null
+  };
+
+  const frames = [];
+
+  function snap(cfg) {
+    const scores = {
+      row: V.row ? { 1: V.row[1], 2: V.row[2], 3: V.row[3] } : { 1: 0, 2: 0, 3: 0 },
+      col: V.col ? { 1: V.col[1], 2: V.col[2], 3: V.col[3], 4: V.col[4] } : { 1: 0, 2: 0, 3: 0, 4: 0 }
+    };
+    frames.push({
+      lines: cfg.lines || [cfg.line],
+      icon: cfg.icon || '▶',
+      title: cfg.title,
+      text: cfg.text,
+      changed: cfg.changed || [],
+      vars: JSON.parse(JSON.stringify(V)),
+      visual: {
+        activePair: visual.activePair,
+        seenPairs: visual.seenPairs.slice(),
+        previews: visual.previews.map((p) => ({ ...p })),
+        bars: visual.bars,
+        separated: visual.separated,
+        scores,
+        useRow: V.useRow ? V.useRow.slice() : null,
+        useCol: V.useCol ? V.useCol.slice() : null,
+        bump: visual.bump ? { ...visual.bump } : null
+      },
+      output: cfg.output || null
+    });
+  }
+
+  function buildFrames() {
+    // 1. 读取输入
+    V.n = 4; V.m = 5; V.k = 1; V.l = 2; V.d = 3;
+    snap({
+      lines: [
+        lineOf('int n = sc.nextInt();'),
+        lineOf('int m = sc.nextInt();'),
+        lineOf('int k = sc.nextInt();'),
+        lineOf('int l = sc.nextInt();'),
+        lineOf('int d = sc.nextInt();')
+      ],
+      icon: '📥',
+      title: '读取输入',
+      text: '程序从输入读取 5 个整数：n=4（4 行）、m=5（5 列）、k=1（1 条横向通道）、l=2（2 条纵向通道）、d=3（3 对同学）。',
+      changed: ['n', 'm', 'k', 'l', 'd']
+    });
+
+    // 2. 创建 row
+    V.row = new Array(N + 1).fill(0);
+    snap({
+      line: lineOf('int[] row = new int[n + 1];'),
+      icon: '📦',
+      title: '创建 row 数组',
+      text: 'row 用来记录“每一道行间缝隙能隔开几对同学”。现在还没开始数，所以全部是 0。',
+      changed: ['row']
+    });
+
+    // 3. 创建 col
+    V.col = new Array(M + 1).fill(0);
+    snap({
+      line: lineOf('int[] col = new int[m + 1];'),
+      icon: '📦',
+      title: '创建 col 数组',
+      text: 'col 用来记录“每一道列间缝隙能隔开几对同学”。同样先全部清零。',
+      changed: ['col']
+    });
+
+    // 4~8. 第 1 对
+    V.t = 0;
+    visual.activePair = 1;
+    visual.seenPairs = [];
+    snap({
+      line: lineOf('for (int t = 0; t < d; t++)'),
+      icon: '🔁',
+      title: '进入第 1 轮循环',
+      text: 't=0，开始处理第 1 对同学（红色 ①）。循环一共会跑 d=3 轮。',
+      changed: ['t']
+    });
+
+    V.x1 = 4; V.y1 = 2; V.x2 = 4; V.y2 = 3;
+    snap({
+      lines: [
+        lineOf('int x1 = sc.nextInt();'),
+        lineOf('int y1 = sc.nextInt();'),
+        lineOf('int x2 = sc.nextInt();'),
+        lineOf('int y2 = sc.nextInt();')
+      ],
+      icon: '📖',
+      title: '读取第 1 对坐标',
+      text: '读到第 1 对同学：x1=4, y1=2，x2=4, y2=3，也就是 (4,2) 和 (4,3)。',
+      changed: ['x1', 'y1', 'x2', 'y2']
+    });
+
+    snap({
+      line: lineOf('if (x1 == x2) {'),
+      icon: '❓',
+      title: '判断：是不是同一行？',
+      text: '比较 x1 和 x2：4 == 4，成立！说明两人在同一行，左右相邻，走 if 分支。',
+      changed: []
+    });
+
+    V.gap = Math.min(V.y1, V.y2);
+    visual.previews = [{ type: 'col', index: 2, ghost: true, label: '纵向 2' }];
+    snap({
+      line: lineOf('int gap = Math.min(y1, y2);'),
+      icon: '📏',
+      title: '算出缝隙位置',
+      text: '同一行的同学只能靠纵向通道隔开。gap = min(2,3) = 2，表示第 2 列和第 3 列之间。',
+      changed: ['gap']
+    });
+
+    V.col[2]++;
+    visual.bump = { type: 'col', index: 2 };
+    snap({
+      line: lineOf('col[gap]++;'),
+      icon: '➕',
+      title: '纵向位置 2 加 1 分',
+      text: 'col[2] 加 1：第 2、3 列之间的纵向通道能隔开第 1 对同学，所以 col[2] 从 0 变成 1。',
+      changed: ['col']
+    });
+    visual.bump = null;
+
+    // 9~13. 第 2 对
+    V.t = 1;
+    visual.activePair = 2;
+    visual.seenPairs = [1];
+    visual.previews = [];
+    snap({
+      line: lineOf('for (int t = 0; t < d; t++)'),
+      icon: '🔁',
+      title: '进入第 2 轮循环',
+      text: 't=1，开始处理第 2 对同学（蓝色 ②）。',
+      changed: ['t']
+    });
+
+    V.x1 = 2; V.y1 = 3; V.x2 = 3; V.y2 = 3;
+    snap({
+      lines: [
+        lineOf('int x1 = sc.nextInt();'),
+        lineOf('int y1 = sc.nextInt();'),
+        lineOf('int x2 = sc.nextInt();'),
+        lineOf('int y2 = sc.nextInt();')
+      ],
+      icon: '📖',
+      title: '读取第 2 对坐标',
+      text: '读到第 2 对同学：x1=2, y1=3，x2=3, y2=3，也就是 (2,3) 和 (3,3)。',
+      changed: ['x1', 'y1', 'x2', 'y2']
+    });
+
+    snap({
+      line: lineOf('if (x1 == x2) {'),
+      icon: '❓',
+      title: '判断：是不是同一行？',
+      text: '比较 x1 和 x2：2 == 3，不成立！说明两人在同一列，上下相邻，走 else 分支。',
+      changed: []
+    });
+
+    V.gap = Math.min(V.x1, V.x2);
+    visual.previews = [{ type: 'row', index: 2, ghost: true, label: '横向 2' }];
+    snap({
+      line: lineOf('int gap = Math.min(x1, x2);'),
+      icon: '📏',
+      title: '算出缝隙位置',
+      text: '同一列的同学只能靠横向通道隔开。gap = min(2,3) = 2，表示第 2 行和第 3 行之间。',
+      changed: ['gap']
+    });
+
+    V.row[2]++;
+    visual.bump = { type: 'row', index: 2 };
+    snap({
+      line: lineOf('row[gap]++;'),
+      icon: '➕',
+      title: '横向位置 2 加 1 分',
+      text: 'row[2] 加 1：第 2、3 行之间的横向通道能隔开第 2 对同学，所以 row[2] 从 0 变成 1。',
+      changed: ['row']
+    });
+    visual.bump = null;
+
+    // 14~18. 第 3 对
+    V.t = 2;
+    visual.activePair = 3;
+    visual.seenPairs = [1, 2];
+    visual.previews = [];
+    snap({
+      line: lineOf('for (int t = 0; t < d; t++)'),
+      icon: '🔁',
+      title: '进入第 3 轮循环',
+      text: 't=2，开始处理第 3 对同学（绿色 ③）。',
+      changed: ['t']
+    });
+
+    V.x1 = 2; V.y1 = 5; V.x2 = 2; V.y2 = 4;
+    snap({
+      lines: [
+        lineOf('int x1 = sc.nextInt();'),
+        lineOf('int y1 = sc.nextInt();'),
+        lineOf('int x2 = sc.nextInt();'),
+        lineOf('int y2 = sc.nextInt();')
+      ],
+      icon: '📖',
+      title: '读取第 3 对坐标',
+      text: '读到第 3 对同学：x1=2, y1=5，x2=2, y2=4，也就是 (2,5) 和 (2,4)。',
+      changed: ['x1', 'y1', 'x2', 'y2']
+    });
+
+    snap({
+      line: lineOf('if (x1 == x2) {'),
+      icon: '❓',
+      title: '判断：是不是同一行？',
+      text: '比较 x1 和 x2：2 == 2，成立！两人在同一行，左右相邻，走 if 分支。',
+      changed: []
+    });
+
+    V.gap = Math.min(V.y1, V.y2);
+    visual.previews = [{ type: 'col', index: 4, ghost: true, label: '纵向 4' }];
+    snap({
+      line: lineOf('int gap = Math.min(y1, y2);'),
+      icon: '📏',
+      title: '算出缝隙位置',
+      text: 'gap = min(5,4) = 4，表示第 4 列和第 5 列之间。',
+      changed: ['gap']
+    });
+
+    V.col[4]++;
+    visual.bump = { type: 'col', index: 4 };
+    snap({
+      line: lineOf('col[gap]++;'),
+      icon: '➕',
+      title: '纵向位置 4 加 1 分',
+      text: 'col[4] 加 1：第 4、5 列之间的纵向通道能隔开第 3 对同学，所以 col[4] 从 0 变成 1。',
+      changed: ['col']
+    });
+    visual.bump = null;
+
+    // 19. 循环结束
+    V.t = '结束';
+    visual.activePair = null;
+    visual.seenPairs = [1, 2, 3];
+    visual.previews = [];
+    snap({
+      line: lineOf('// 循环结束后：'),
+      icon: '✅',
+      title: '3 对同学都处理完了',
+      text: '循环结束。row = [0,0,1,0,0]，col = [0,0,1,0,1,0]。也就是说：横向位置 2 得 1 分；纵向位置 2 和 4 各得 1 分。',
+      changed: ['row', 'col']
+    });
+
+    // 20. useRow 初始化
+    V.useRow = [false, false, false, false];
+    snap({
+      line: lineOf('boolean[] useRow = new boolean[n];'),
+      icon: '📋',
+      title: '创建 useRow 数组',
+      text: 'useRow 用来记录哪些行间位置被选中。现在还没选，全部是 false。',
+      changed: ['useRow']
+    });
+
+    // 21. 选横向位置：扫描
+    V.pick = 0;
+    V.i = 3;
+    V.best = 2;
+    visual.previews = [{ type: 'row', index: 2, ghost: true, chosen: true, label: '选它：横2' }];
+    snap({
+      lines: [
+        lineOf('for (int pick = 0; pick < k; pick++)'),
+        lineOf('int best = -1;'),
+        lineOf('for (int i = 1; i < n; i++)'),
+        lineOf('if (useRow[i]) continue;'),
+        lineOf('if (best == -1 || row[i] > row[best])'),
+        lineOf('best = i;')
+      ],
+      icon: '🔍',
+      title: '扫描 row，找最高分',
+      text: 'pick=0，依次看 i=1、2、3：i=1 时 row[1]=0，best 先变成 1；i=2 时 row[2]=1 比 0 大，best 变成 2；i=3 时 row[3]=0 没有比 1 大，best 保持 2。',
+      changed: ['pick', 'i', 'best']
+    });
+
+    // 22. 选中 useRow[2]
+    V.useRow[2] = true;
+    snap({
+      line: lineOf('useRow[best] = true;'),
+      icon: '✅',
+      title: '选中横向位置 2',
+      text: '扫描结束，best=2，所以 useRow[2] = true。横向通道确定放在第 2 行和第 3 行之间。',
+      changed: ['useRow']
+    });
+
+    // 23. useCol 初始化
+    V.useCol = [false, false, false, false, false];
+    snap({
+      line: lineOf('boolean[] useCol = new boolean[m];'),
+      icon: '📋',
+      title: '创建 useCol 数组',
+      text: 'useCol 用来记录哪些列间位置被选中。现在也全部是 false。',
+      changed: ['useCol']
+    });
+
+    // 24. 选第 1 个纵向位置
+    V.pick = 0;
+    V.j = 4;
+    V.best = 2;
+    visual.previews = [
+      { type: 'row', index: 2, ghost: true, chosen: true, label: '选它：横2' },
+      { type: 'col', index: 2, ghost: true, chosen: true, label: '选它：纵2' }
+    ];
+    snap({
+      lines: [
+        lineOf('for (int pick = 0; pick < l; pick++)'),
+        lineOf('int best = -1;'),
+        lineOf('for (int j = 1; j < m; j++)'),
+        lineOf('if (useCol[j]) continue;'),
+        lineOf('if (best == -1 || col[j] > col[best])'),
+        lineOf('best = j;')
+      ],
+      icon: '🔍',
+      title: '选第 1 个纵向位置',
+      text: 'pick=0，依次看 j=1、2、3、4：j=1 时 best 先变成 1；j=2 时 col[2]=1 更大，best 变成 2；j=3 不变；j=4 时 col[4]=1 和当前一样大，因为只有“大于”才更新，所以 best 保持 2。',
+      changed: ['pick', 'j', 'best']
+    });
+
+    // 25. 选中 useCol[2]
+    V.useCol[2] = true;
+    snap({
+      line: lineOf('useCol[best] = true;'),
+      icon: '✅',
+      title: '选中纵向位置 2',
+      text: 'best=2，所以 useCol[2] = true。纵向位置 2 被选中。',
+      changed: ['useCol']
+    });
+
+    // 26. 选第 2 个纵向位置
+    V.pick = 1;
+    V.j = 4;
+    V.best = 4;
+    visual.previews = [
+      { type: 'row', index: 2, ghost: true, chosen: true, label: '选它：横2' },
+      { type: 'col', index: 2, ghost: true, chosen: true, label: '选它：纵2' },
+      { type: 'col', index: 4, ghost: true, chosen: true, label: '选它：纵4' }
+    ];
+    snap({
+      lines: [
+        lineOf('for (int pick = 0; pick < l; pick++)'),
+        lineOf('int best = -1;'),
+        lineOf('for (int j = 1; j < m; j++)'),
+        lineOf('if (useCol[j]) continue;'),
+        lineOf('if (best == -1 || col[j] > col[best])'),
+        lineOf('best = j;')
+      ],
+      icon: '🔍',
+      title: '选第 2 个纵向位置',
+      text: 'pick=1，best 重新变成 -1：j=1 时 best=1；j=2 已经选过，直接跳过；j=3 分数是 0，不更新；j=4 时 col[4]=1 比 0 大，best 变成 4。',
+      changed: ['pick', 'j', 'best']
+    });
+
+    // 27. 选中 useCol[4]
+    V.useCol[4] = true;
+    snap({
+      line: lineOf('useCol[best] = true;'),
+      icon: '✅',
+      title: '选中纵向位置 4',
+      text: 'best=4，所以 useCol[4] = true。两个纵向位置都选完了：位置 2 和位置 4。',
+      changed: ['useCol']
+    });
+
+    // 28. 输出横向
+    V.first = true;
+    V.i = 2;
+    snap({
+      lines: [
+        lineOf('boolean first = true;'),
+        lineOf('for (int i = 1; i < n; i++)', 1),
+        lineOf('if (!useRow[i]) continue;'),
+        lineOf('if (!first) System.out.print(" ");'),
+        lineOf('System.out.print(i);'),
+        lineOf('first = false;')
+      ],
+      icon: '🖨️',
+      title: '输出横向通道位置',
+      text: 'i 从 1 到 3 检查：i=1 没选中，跳过；i=2 被选中，输出 2；i=3 没选中，跳过。first 从 true 变成 false。',
+      changed: ['first', 'i'],
+      output: { rows: '2', cols: '' }
+    });
+
+    // 29. 横向换行
+    V.i = '结束';
+    snap({
+      line: lineOf('System.out.println(); // 第一行结果：2'),
+      icon: '↵',
+      title: '第一行输出完成',
+      text: '打印换行，第一行输出结束，结果是：2。',
+      changed: [],
+      output: { rows: '2', cols: '' }
+    });
+
+    // 30. 输出纵向
+    V.first = true;
+    V.j = 4;
+    V.first = false;
+    snap({
+      lines: [
+        lineOf('first = true;', 1),
+        lineOf('for (int j = 1; j < m; j++)', 1),
+        lineOf('if (!useCol[j]) continue;'),
+        lineOf('if (!first) System.out.print(" ");', 1),
+        lineOf('System.out.print(j);'),
+        lineOf('first = false;', 1)
+      ],
+      icon: '🖨️',
+      title: '输出纵向通道位置',
+      text: 'j 从 1 到 4 检查：j=1 跳过；j=2 被选中，输出 2（前面不加空格）；j=3 跳过；j=4 被选中，先输出一个空格，再输出 4。',
+      changed: ['first', 'j'],
+      output: { rows: '2', cols: '2 4' }
+    });
+
+    // 31. 最终结果
+    V.j = '结束';
+    V.first = '结束';
+    visual.bars = true;
+    visual.separated = true;
+    visual.previews = [];
+    snap({
+      line: lineOf('System.out.println(); // 第二行结果：2 4'),
+      icon: '🏆',
+      title: '程序结束，输出答案',
+      text: '打印换行，程序结束。最终输出：第一行是 2，第二行是 2 4。3 对同学全部被隔开！',
+      changed: [],
+      output: { rows: '2', cols: '2 4' }
+    });
+  }
+
+  buildFrames();
+
+  // ---------- DOM ----------
+  const el = {
+    pairChips: document.getElementById('pair-chips'),
+    stage: document.getElementById('stage'),
+    colLabels: document.getElementById('col-labels'),
+    rowLabels: document.getElementById('row-labels'),
+    classroom: document.getElementById('classroom'),
+    svg: document.getElementById('overlay-svg'),
+    gaps: document.getElementById('overlay-gaps'),
+    rowCounters: document.getElementById('row-counters'),
+    colCounters: document.getElementById('col-counters'),
+    stepCount: document.getElementById('step-count'),
+    progressFill: document.getElementById('progress-fill'),
+    stepIcon: document.getElementById('step-icon'),
+    stepTitle: document.getElementById('step-title'),
+    stepText: document.getElementById('step-text'),
+    scalarVars: document.getElementById('scalar-vars'),
+    arrayVars: document.getElementById('array-vars'),
+    codeView: document.getElementById('code-view'),
+    outputBox: document.getElementById('output-box'),
+    outputLines: document.getElementById('output-lines'),
+    btnPrev: document.getElementById('btn-prev'),
+    btnNext: document.getElementById('btn-next'),
+    btnPlay: document.getElementById('btn-play'),
+    btnReset: document.getElementById('btn-reset')
+  };
+
+  let current = 0;
+  let playing = false;
+  let playTimer = null;
+  let lastVisual = null;
+
+  function seatEl(r, c) {
+    return el.classroom.querySelector(`.seat[data-row="${r}"][data-col="${c}"]`);
+  }
+
+  function pairAt(r, c) {
+    return PAIRS.find((p) =>
+      (p.a[0] === r && p.a[1] === c) || (p.b[0] === r && p.b[1] === c)
+    );
+  }
+
+  function buildGrid() {
+    el.colLabels.innerHTML = '';
+    for (let c = 1; c <= M; c++) {
+      const d = document.createElement('div');
+      d.className = 'col-label';
+      d.textContent = `第${c}列`;
+      el.colLabels.appendChild(d);
+    }
+
+    el.rowLabels.innerHTML = '';
+    for (let r = 1; r <= N; r++) {
+      const d = document.createElement('div');
+      d.className = 'row-label';
+      d.textContent = `第${r}行`;
+      el.rowLabels.appendChild(d);
+    }
+
+    el.classroom.innerHTML = '';
+    for (let r = 1; r <= N; r++) {
+      for (let c = 1; c <= M; c++) {
+        const seat = document.createElement('div');
+        seat.className = 'seat';
+        seat.dataset.row = String(r);
+        seat.dataset.col = String(c);
+
+        const coord = document.createElement('span');
+        coord.className = 'seat-coord';
+        coord.textContent = `(${r},${c})`;
+        seat.appendChild(coord);
+
+        const pair = pairAt(r, c);
+        if (pair) {
+          seat.classList.add('pair-cell', `pair-${pair.id}`);
+          const badge = document.createElement('span');
+          badge.className = 'seat-pair';
+          badge.textContent = String(pair.id);
+          seat.appendChild(badge);
+        }
+        el.classroom.appendChild(seat);
+      }
+    }
+  }
+
+  function buildCodeView() {
+    el.codeView.innerHTML = '';
+    CODE_LINES.forEach((text, idx) => {
+      const line = document.createElement('div');
+      line.className = 'code-line' + (/^\s*\/\//.test(text) ? ' comment' : '');
+      line.dataset.line = String(idx + 1);
+
+      const ln = document.createElement('span');
+      ln.className = 'ln';
+      ln.textContent = String(idx + 1);
+
+      const lc = document.createElement('span');
+      lc.className = 'lc';
+      lc.textContent = text;
+
+      line.appendChild(ln);
+      line.appendChild(lc);
+      el.codeView.appendChild(line);
+    });
+  }
+
+  function renderPairChips(frame) {
+    const v = frame.visual;
+    el.pairChips.innerHTML = PAIRS.map((p) => {
+      const classes = ['pair-chip'];
+      if (v.activePair === p.id) classes.push('active');
+      if (v.separated) classes.push('separated');
+      else if (v.seenPairs.includes(p.id) && v.activePair !== p.id) classes.push('seen');
+
+      let state = '';
+      if (v.separated) state = '<span class="state">✓ 已隔开</span>';
+      else if (v.activePair === p.id) state = '<span class="state">👀 正在看</span>';
+
+      return `
+        <span class="${classes.join(' ')}">
+          <span class="num" style="background:${p.color}">${p.id}</span>
+          (${p.a[0]},${p.a[1]}) ↔ (${p.b[0]},${p.b[1]}) · ${p.relation}
+          ${state}
+        </span>`;
+    }).join('');
+  }
+
+  function renderSeats(frame) {
+    const v = frame.visual;
+    el.classroom.querySelectorAll('.seat').forEach((seat) => {
+      const r = Number(seat.dataset.row);
+      const c = Number(seat.dataset.col);
+      const pair = pairAt(r, c);
+      seat.classList.remove('dimmed', 'active-pair', 'done-pair');
+      if (!pair) return;
+
+      if (v.activePair) {
+        if (pair.id === v.activePair) seat.classList.add('active-pair');
+        else seat.classList.add('dimmed');
+      }
+      if (v.separated) seat.classList.add('done-pair');
+    });
+  }
+
+  function renderCounters(frame) {
+    const v = frame.visual;
+    const makeCards = (type, max) => {
+      let html = '';
+      for (let i = 1; i <= max; i++) {
+        const score = v.scores[type][i];
+        const isSelected = type === 'row'
+          ? Boolean(v.useRow && v.useRow[i])
+          : Boolean(v.useCol && v.useCol[i]);
+        const isBump = v.bump && v.bump.type === type && v.bump.index === i;
+        const classes = ['counter-card'];
+        if (score === 0) classes.push('zero');
+        if (isSelected) classes.push('selected');
+        if (isBump) classes.push('bump');
+        html += `
+          <div class="${classes.join(' ')}">
+            <div class="counter-gap">${type === 'row' ? `${i}↔${i + 1} 行` : `${i}↔${i + 1} 列`}</div>
+            <div class="counter-sub">${type === 'row' ? '横向位置' : '纵向位置'} ${i}</div>
+            <div class="counter-score">${score}</div>
+            <div class="counter-check">✓ 选中</div>
+          </div>`;
+      }
+      return html;
+    };
+    el.rowCounters.innerHTML = makeCards('row', N - 1);
+    el.colCounters.innerHTML = makeCards('col', M - 1);
+  }
+
+  function drawOverlay(frame) {
+    lastVisual = frame.visual;
+    const v = frame.visual;
+    const stageRect = el.stage.getBoundingClientRect();
+    el.svg.setAttribute('viewBox', `0 0 ${stageRect.width} ${stageRect.height}`);
+    el.svg.innerHTML = '';
+    el.gaps.innerHTML = '';
+
+    const ns = 'http://www.w3.org/2000/svg';
+
+    PAIRS.forEach((p) => {
+      const ra = seatEl(p.a[0], p.a[1]).getBoundingClientRect();
+      const rb = seatEl(p.b[0], p.b[1]).getBoundingClientRect();
+      const x1 = ra.left + ra.width / 2 - stageRect.left;
+      const y1 = ra.top + ra.height / 2 - stageRect.top;
+      const x2 = rb.left + rb.width / 2 - stageRect.left;
+      const y2 = rb.top + rb.height / 2 - stageRect.top;
+
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', x1);
+      line.setAttribute('y1', y1);
+      line.setAttribute('x2', x2);
+      line.setAttribute('y2', y2);
+      line.setAttribute('stroke', p.color);
+      const classes = ['pair-line'];
+      if (v.activePair === p.id) classes.push('active');
+      else if (v.activePair) classes.push('dimmed');
+      if (v.separated) classes.push('separated');
+      line.setAttribute('class', classes.join(' '));
+      el.svg.appendChild(line);
+    });
+
+    const items = [];
+    if (v.bars) {
+      items.push(
+        { type: 'row', index: 2, ghost: false, label: '横向 2' },
+        { type: 'col', index: 2, ghost: false, label: '纵向 2' },
+        { type: 'col', index: 4, ghost: false, label: '纵向 4' }
+      );
+    } else if (v.previews && v.previews.length) {
+      items.push(...v.previews);
+    }
+
+    items.forEach((item, idx) => {
+      const bar = document.createElement('div');
+      bar.className = `gap-bar ${item.type}${item.ghost ? ' ghost' : ''}${item.chosen ? ' chosen' : ''}`;
+      bar.textContent = item.label || (item.type === 'row' ? '横向' : '纵向');
+
+      let left, top, width, height;
+      if (item.type === 'row') {
+        const topCell = seatEl(item.index, 1).getBoundingClientRect();
+        const bottomCell = seatEl(item.index + 1, 1).getBoundingClientRect();
+        const firstCol = seatEl(1, 1).getBoundingClientRect();
+        const lastCol = seatEl(1, M).getBoundingClientRect();
+        const y = (topCell.bottom + bottomCell.top) / 2;
+        left = firstCol.left - stageRect.left;
+        top = y - stageRect.top - 11;
+        width = lastCol.right - firstCol.left;
+        height = 22;
+      } else {
+        const leftCell = seatEl(1, item.index).getBoundingClientRect();
+        const rightCell = seatEl(1, item.index + 1).getBoundingClientRect();
+        const firstRow = seatEl(1, 1).getBoundingClientRect();
+        const lastRow = seatEl(N, 1).getBoundingClientRect();
+        const x = (leftCell.right + rightCell.left) / 2;
+        left = x - stageRect.left - 11;
+        top = firstRow.top - stageRect.top;
+        width = 22;
+        height = lastRow.bottom - firstRow.top;
+      }
+
+      bar.style.left = `${left}px`;
+      bar.style.top = `${top}px`;
+      bar.style.width = `${width}px`;
+      bar.style.height = `${height}px`;
+      bar.style.transitionDelay = `${idx * 70}ms`;
+      el.gaps.appendChild(bar);
+      void bar.offsetWidth;
+      bar.classList.add('in');
+    });
+  }
+
+  const SCALAR_NAMES = ['n', 'm', 'k', 'l', 'd', 't', 'x1', 'y1', 'x2', 'y2', 'gap', 'pick', 'best', 'i', 'j', 'first'];
+
+  function fmtScalar(val) {
+    if (val === null || val === undefined || val === '—') return '—';
+    if (typeof val === 'boolean') return val ? 'true' : 'false';
+    return String(val);
+  }
+
+  function renderVars(frame) {
+    const changed = new Set(frame.changed || []);
+    el.scalarVars.innerHTML = SCALAR_NAMES.map((name) => {
+      const val = frame.vars[name];
+      const isUnset = val === '—' || val === null || val === undefined;
+      const cls = ['var-box'];
+      if (isUnset) cls.push('unset');
+      if (changed.has(name)) cls.push('changed');
+      return `
+        <div class="${cls.join(' ')}">
+          <div class="var-name">${name}</div>
+          <div class="var-val">${fmtScalar(val)}</div>
+        </div>`;
+    }).join('');
+
+    const rows = [];
+    const addArray = (name, arr, start, end, boolMode) => {
+      const isChanged = changed.has(name);
+      let cells = '';
+      if (!arr) {
+        cells = '<span class="array-unset">还没创建</span>';
+      } else {
+        for (let i = start; i <= end; i++) {
+          const val = arr[i];
+          const on = boolMode && val === true;
+          cells += `
+            <span class="array-cell${on ? ' on' : ''}">
+              <span class="idx">${i}</span>${boolMode ? (val ? 'true' : 'false') : val}
+            </span>`;
+        }
+      }
+      rows.push(`
+        <div class="array-row${isChanged ? ' changed' : ''}">
+          <span class="array-name">${name}</span>
+          ${cells}
+        </div>`);
+    };
+
+    addArray('row', frame.vars.row, 1, N - 1, false);
+    addArray('col', frame.vars.col, 1, M - 1, false);
+    addArray('useRow', frame.vars.useRow, 1, N - 1, true);
+    addArray('useCol', frame.vars.useCol, 1, M - 1, true);
+    el.arrayVars.innerHTML = rows.join('');
+  }
+
+  function renderCode(frame) {
+    const activeLines = new Set(frame.lines);
+    el.codeView.querySelectorAll('.code-line').forEach((line) => {
+      const no = Number(line.dataset.line);
+      line.classList.toggle('active', activeLines.has(no));
+    });
+
+    const firstActive = el.codeView.querySelector('.code-line.active');
+    if (firstActive) {
+      const containerRect = el.codeView.getBoundingClientRect();
+      const lineRect = firstActive.getBoundingClientRect();
+      const targetTop = el.codeView.scrollTop + (lineRect.top - containerRect.top)
+        - el.codeView.clientHeight / 2 + lineRect.height / 2;
+      el.codeView.scrollTop = Math.max(0, targetTop);
+    }
+  }
+
+  function renderStep(index, redraw = true) {
+    current = Math.max(0, Math.min(frames.length - 1, index));
+    const frame = frames[current];
+
+    el.stepCount.textContent = `第 ${current + 1} 步 / 共 ${frames.length} 步`;
+    el.progressFill.style.width = `${((current + 1) / frames.length) * 100}%`;
+    el.stepIcon.textContent = frame.icon;
+    el.stepTitle.textContent = frame.title;
+    el.stepText.textContent = frame.text;
+
+    renderVars(frame);
+    renderCode(frame);
+
+    if (frame.output) {
+      el.outputBox.classList.remove('hidden');
+      const lines = [frame.output.rows || ''];
+      if (frame.output.cols !== '' && frame.output.cols !== undefined) lines.push(frame.output.cols || '');
+      el.outputLines.textContent = lines.filter((x, i) => i === 0 || x !== '').join('\n');
+    } else {
+      el.outputBox.classList.add('hidden');
+    }
+
+    el.btnPrev.disabled = current === 0;
+    el.btnNext.disabled = current === frames.length - 1;
+
+    renderPairChips(frame);
+    renderSeats(frame);
+    renderCounters(frame);
+
+    if (redraw) {
+      drawOverlay(frame);
+    }
+  }
+
+  function nextStep() {
+    if (current >= frames.length - 1) return;
+    renderStep(current + 1);
+  }
+
+  function prevStep() {
+    if (current <= 0) return;
+    renderStep(current - 1);
+  }
+
+  function stopPlay() {
+    playing = false;
+    clearInterval(playTimer);
+    playTimer = null;
+    el.btnPlay.textContent = '▶ 自动播放';
+  }
+
+  function startPlay() {
+    if (current >= frames.length - 1) renderStep(0);
+    playing = true;
+    el.btnPlay.textContent = '⏸ 暂停播放';
+    playTimer = setInterval(() => {
+      if (current >= frames.length - 1) {
+        stopPlay();
+        return;
+      }
+      renderStep(current + 1);
+    }, 2200);
+  }
+
+  function resetAll() {
+    stopPlay();
+    renderStep(0);
+  }
+
+  function bindEvents() {
+    el.btnPrev.addEventListener('click', () => {
+      stopPlay();
+      prevStep();
+    });
+
+    el.btnNext.addEventListener('click', () => {
+      stopPlay();
+      nextStep();
+    });
+
+    el.btnPlay.addEventListener('click', () => {
+      if (playing) stopPlay();
+      else startPlay();
+    });
+
+    el.btnReset.addEventListener('click', resetAll);
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') {
+        stopPlay();
+        nextStep();
+      } else if (event.key === 'ArrowLeft') {
+        stopPlay();
+        prevStep();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      const frame = frames[current];
+      if (frame) drawOverlay(frame);
+    });
+  }
+
+  buildGrid();
+  buildCodeView();
+  bindEvents();
+  renderStep(0);
+})();
+</script>
+</body>
+</html>

@@ -1036,6 +1036,7 @@
       <span class="pill easy">简单</span>
       <span class="pill">贪心</span>
       <span class="pill">排序</span>
+      <a class="pill" href="hj171-code.html" style="color:#1d4ed8;background:#eef4ff;border-color:#bfdbfe">看代码逐行执行 →</a>
       <a class="back-link" href="../">← 返回刷题平台</a>
     </div>
   </header>
@@ -1658,10 +1659,8 @@ public class Main {
       bar.style.height = `${height}px`;
       bar.style.transitionDelay = `${idx * 80}ms`;
       el.gaps.appendChild(bar);
-
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => bar.classList.add('in'));
-      });
+      void bar.offsetWidth;
+      bar.classList.add('in');
     });
   }
 
@@ -1694,7 +1693,7 @@ public class Main {
     renderCounters(current);
 
     if (redraw) {
-      requestAnimationFrame(() => drawOverlay(current));
+      drawOverlay(current);
     }
   }
 

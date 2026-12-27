@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HJ174 交换到最大 · 代码逐行执行</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --text: #172033;
+    --muted: #64748b;
+    --line: #e5eaf2;
+    --blue: #2563eb;
+    --blue-soft: #eef4ff;
+    --orange: #f97316;
+    --orange-soft: #fff4e8;
+    --purple: #7c3aed;
+    --purple-soft: #f3eeff;
+    --green: #10b981;
+    --green-soft: #e9fbf4;
+    --red: #ef4444;
+    --mono: "JetBrains Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 8% 0%, rgba(37, 99, 235, 0.08), transparent 34%),
+      radial-gradient(circle at 94% 8%, rgba(249, 115, 22, 0.08), transparent 32%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.65;
+  }
+
+  button { font-family: inherit; }
+
+  .page {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 24px 20px 54px;
+  }
+
+  .hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--blue);
+    background: var(--blue-soft);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(26px, 3.6vw, 36px);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .subtitle {
+    margin: 7px 0 0;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+
+  .hero-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    background: #fff;
+    border: 1px solid var(--line);
+    text-decoration: none;
+  }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(440px, 1.05fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 12px 34px rgba(15, 23, 42, 0.055);
+  }
+
+  .stage-card { padding: 18px 20px 20px; }
+
+  .stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .stage-head h2 { margin: 0; font-size: 18px; }
+
+  .stage-head p {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+  .legend i {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 4px;
+  }
+
+  .legend .pick-dot { background: var(--orange); }
+  .legend .scan-dot { background: #3b82f6; }
+  .legend .bad-dot { background: #cbd5e1; }
+  .legend .out-dot { background: #93c5fd; }
+
+  .panel-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 800;
+    color: #475569;
+    margin: 10px 0 7px;
+  }
+
+  .panel-label span {
+    font-weight: 600;
+    color: #94a3b8;
+    font-size: 11px;
+  }
+
+  .tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 104px;
+    align-items: stretch;
+    padding: 13px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #fbfdff, #f6f9fe);
+    border: 1px dashed #d6e2f2;
+  }
+
+  .tile {
+    position: relative;
+    width: 66px;
+    height: 84px;
+    border-radius: 15px;
+    background: #fff;
+    border: 2px solid #dbe5f3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.04);
+    transition: all 0.22s ease;
+    animation: tileIn 0.28s ease both;
+  }
+
+  @keyframes tileIn {
+    from { opacity: 0; transform: translateY(5px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .tile-rank {
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    font-family: var(--mono);
+    font-weight: 700;
+    color: #64748b;
+    background: #eef4fb;
+    border: 1px solid #dbe5f3;
+    border-radius: 999px;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+
+  .tile-digit {
+    font-family: var(--mono);
+    font-size: 30px;
+    line-height: 1;
+    font-weight: 800;
+    color: #1e293b;
+    margin-top: 4px;
+  }
+
+  .tile-note {
+    font-size: 10px;
+    font-weight: 700;
+    color: #94a3b8;
+    min-height: 14px;
+  }
+
+  .tile.scanning {
+    border-color: #60a5fa;
+    background: #f2f7ff;
+    box-shadow: 0 7px 16px rgba(37, 99, 235, 0.14);
+    transform: translateY(-3px);
+  }
+
+  .tile.scanning .tile-digit { color: #1d4ed8; }
+  .tile.scanning .tile-note { color: #1d4ed8; }
+  .tile.scanning .tile-rank { color: #1d4ed8; border-color: #bfdbfe; background: #eaf2ff; }
+
+  .tile.invalid {
+    opacity: 0.55;
+    border-style: dashed;
+    background: #f8fafc;
+  }
+
+  .tile.invalid .tile-digit { color: #94a3b8; }
+  .tile.invalid .tile-note { color: #b45309; }
+
+  .tile.tie {
+    border-color: #f59e0b;
+    border-style: dashed;
+  }
+
+  .tile.tie .tile-note { color: #b45309; }
+
+  .tile.chosen {
+    border-color: var(--orange);
+    background: linear-gradient(180deg, #fffaf3, #fff2e2);
+    box-shadow: 0 8px 18px rgba(249, 115, 22, 0.2);
+    transform: translateY(-4px) scale(1.03);
+  }
+
+  .tile.chosen .tile-digit { color: #ea580c; }
+  .tile.chosen .tile-note { color: #ea580c; }
+  .tile.chosen .tile-rank { color: #c2410c; border-color: #fdba74; background: #ffedd5; }
+
+  .empty-seq {
+    width: 100%;
+    align-self: center;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12.5px;
+    padding: 20px 10px;
+  }
+
+  .scan-panel { margin-top: 2px; }
+  .scan-panel.hidden { display: none; }
+
+  .candidates {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    gap: 8px;
+  }
+
+  .cand {
+    position: relative;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    border-radius: 11px;
+    padding: 8px 9px 7px;
+    transition: all 0.2s ease;
+    animation: tileIn 0.22s ease both;
+  }
+
+  .cand-r {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #64748b;
+    font-weight: 700;
+  }
+
+  .cand-calc {
+    margin-top: 2px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #334155;
+    white-space: nowrap;
+  }
+
+  .cand-calc b { font-size: 16px; color: #1d4ed8; }
+
+  .cand-note {
+    margin-top: 1px;
+    font-size: 10px;
+    color: #94a3b8;
+    min-height: 15px;
+  }
+
+  .cand.invalid {
+    background: #f8fafc;
+    border-style: dashed;
+    color: #94a3b8;
+  }
+
+  .cand.invalid .cand-calc { color: #94a3b8; }
+  .cand.invalid .cand-note { color: #b45309; }
+
+  .cand.scanning {
+    border-color: #60a5fa;
+    background: #f2f7ff;
+    box-shadow: 0 5px 13px rgba(37, 99, 235, 0.13);
+  }
+
+  .cand.scanning .cand-note { color: #1d4ed8; font-weight: 700; }
+
+  .cand.best {
+    border-color: #93c5fd;
+    background: #f5f9ff;
+  }
+
+  .cand.best .cand-note { color: #1d4ed8; font-weight: 700; }
+
+  .cand.tie {
+    border-color: #f59e0b;
+    border-style: dashed;
+  }
+
+  .cand.tie .cand-note { color: #b45309; font-weight: 700; }
+
+  .cand.chosen {
+    border-color: var(--orange);
+    background: #fffaf3;
+    box-shadow: 0 7px 16px rgba(249, 115, 22, 0.16);
+    transform: translateY(-2px);
+  }
+
+  .cand.chosen .cand-calc b { color: #ea580c; }
+  .cand.chosen .cand-note { color: #c2410c; font-weight: 700; }
+
+  .output-panel {
+    margin-top: 12px;
+    padding: 10px 12px 12px;
+    border-radius: 13px;
+    background: #f8fbff;
+    border: 1px solid #e3edfb;
+  }
+
+  .output-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    min-height: 46px;
+    align-items: center;
+  }
+
+  .out-cell {
+    width: 40px;
+    height: 46px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 800;
+    color: #1d4ed8;
+    background: #eaf2ff;
+    border: 1px solid #bfdbfe;
+  }
+
+  .out-cell.new {
+    color: #c2410c;
+    background: #fff2e2;
+    border-color: #fdba74;
+    box-shadow: 0 5px 12px rgba(249, 115, 22, 0.15);
+  }
+
+  .out-empty {
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* 右侧代码面板 */
+  .code-panel { padding: 18px 18px 18px; }
+
+  .step-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .step-count {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .progress-track {
+    flex: 1;
+    max-width: 230px;
+    height: 6px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #60a5fa, #2563eb);
+    transition: width 0.25s ease;
+  }
+
+  .step-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .step-icon {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #eff6ff, #f5f3ff);
+    border: 1px solid #e0e7ff;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+  }
+
+  .step-title-row h2 {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.25;
+  }
+
+  .plain-box {
+    background: #fffaf0;
+    border: 1px solid #fde8c4;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+
+  .plain-label {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #b45309;
+    background: #ffedd5;
+    padding: 1px 6px;
+    border-radius: 5px;
+    margin-bottom: 4px;
+  }
+
+  .plain-box p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.72;
+    color: #3f2d16;
+  }
+
+  .plain-box b { color: #c2410c; }
+
+  .vars-panel {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 10px 10px;
+    margin-bottom: 10px;
+  }
+
+  .vars-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .vars-title span {
+    font-weight: 500;
+    color: #94a3b8;
+    font-size: 10.5px;
+  }
+
+  .scalar-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+
+  .var-box {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 3px 6px;
+    min-width: 0;
+    transition: all 0.2s ease;
+  }
+
+  .var-name {
+    font-family: var(--mono);
+    font-size: 9px;
+    color: #94a3b8;
+    line-height: 1.15;
+  }
+
+  .var-val {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .var-box.unset .var-val { color: #cbd5e1; font-weight: 500; }
+
+  .var-box.changed {
+    border-color: #fdba74;
+    background: #fff7ed;
+    box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.12);
+    animation: varPulse 0.55s ease;
+  }
+
+  .var-box.changed .var-val { color: #c2410c; }
+
+  @keyframes varPulse {
+    0% { transform: scale(0.94); }
+    60% { transform: scale(1.06); }
+    100% { transform: scale(1); }
+  }
+
+  .array-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .array-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    padding: 4px 5px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+  }
+
+  .array-row.changed {
+    border-color: #fdba74;
+    background: #fff7ed;
+  }
+
+  .array-name {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #64748b;
+    width: 58px;
+    flex-shrink: 0;
+  }
+
+  .array-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+    padding: 1px 4px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #334155;
+  }
+
+  .array-cell .idx { color: #94a3b8; font-size: 8.5px; }
+
+  .array-row.changed .array-cell {
+    border-color: #fdba74;
+    background: #fffaf5;
+  }
+
+  .array-row.changed .array-cell .idx { color: #c2410c; }
+
+  .array-unset {
+    font-size: 10.5px;
+    color: #94a3b8;
+    font-family: var(--mono);
+  }
+
+  /* 代码框 */
+  .code-view {
+    background: #1b212c;
+    border-radius: 12px;
+    border: 1px solid #2a3444;
+    padding: 7px 0;
+    max-height: 230px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    font-family: var(--mono);
+    font-size: 11.3px;
+    line-height: 1.58;
+    color: #cbd5e1;
+    margin-bottom: 9px;
+  }
+
+  .code-view::-webkit-scrollbar { width: 8px; }
+  .code-view::-webkit-scrollbar-thumb { background: #3b4658; border-radius: 6px; }
+  .code-view::-webkit-scrollbar-track { background: transparent; }
+
+  .code-line {
+    display: flex;
+    align-items: flex-start;
+    padding: 0 10px 0 0;
+    white-space: pre;
+    border-left: 3px solid transparent;
+    transition: background 0.18s ease;
+  }
+
+  .code-line .ln {
+    width: 36px;
+    flex-shrink: 0;
+    text-align: right;
+    padding-right: 10px;
+    color: #5f6f86;
+    user-select: none;
+    font-size: 10.5px;
+  }
+
+  .code-line .lc { flex: 1; }
+
+  .code-line.comment .lc { color: #7d8da6; font-style: italic; }
+
+  .code-line.active {
+    background: rgba(59, 130, 246, 0.22);
+    border-left-color: #60a5fa;
+  }
+
+  .code-line.active .ln { color: #bfdbfe; font-weight: 700; }
+  .code-line.active .lc { color: #fff; }
+
+  .output-box {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 11px;
+    padding: 8px 11px;
+    margin-bottom: 10px;
+  }
+
+  .output-box.hidden { display: none; }
+
+  .output-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #166534;
+    margin-bottom: 3px;
+  }
+
+  .output-box pre {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.55;
+    color: #15803d;
+    font-weight: 700;
+    white-space: pre-wrap;
+  }
+
+  .controls { display: flex; gap: 6px; margin-bottom: 9px; }
+
+  .btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    height: 34px;
+    padding: 0 8px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    flex: 1;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  .btn.primary {
+    background: linear-gradient(180deg, #3b82f6, #2563eb);
+    border-color: #2563eb;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);
+  }
+
+  .btn.primary:hover:not(:disabled) {
+    color: #fff;
+    background: linear-gradient(180deg, #2563eb, #1d4ed8);
+  }
+
+  .btn.soft {
+    background: var(--blue-soft);
+    border-color: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  .btn.ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--muted);
+    flex: 0.78;
+  }
+
+  .btn.ghost:hover:not(:disabled) {
+    background: #f1f5f9;
+    color: #334155;
+    border-color: transparent;
+  }
+
+  .step-hint {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 10.5px;
+    color: #94a3b8;
+  }
+
+  @media (max-width: 1060px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .code-view { max-height: 280px; }
+  }
+
+  @media (max-width: 700px) {
+    .page { padding: 14px 10px 36px; }
+    .stage-card { padding: 13px 10px 14px; }
+    .tile { width: 54px; height: 72px; }
+    .tile-digit { font-size: 24px; }
+    .candidates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .scalar-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .code-panel { padding: 13px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">代码逐行执行 · 样例演示</div>
+      <h1>HJ174 交换到最大 · 看代码怎么跑</h1>
+      <p class="subtitle">以字符串 1709 为例：左边看剩余序列和候选值，右边看代码执行到哪一行、每个变量变成了什么。</p>
+    </div>
+    <div class="hero-right">
+      <a class="pill" href="hj174.html">← 看题目动画</a>
+      <a class="pill" href="../">刷题平台</a>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <section class="card stage-card">
+      <div class="stage-head">
+        <div>
+          <h2>字符串现场</h2>
+          <p>s = "1709" · 每轮只看剩余序列前 10 个</p>
+        </div>
+        <div class="legend">
+          <span><i class="pick-dot"></i>选中</span>
+          <span><i class="scan-dot"></i>正在检查</span>
+          <span><i class="bad-dot"></i>不合法</span>
+          <span><i class="out-dot"></i>已输出</span>
+        </div>
+      </div>
+
+      <div class="panel-label">
+        <span>当前检查的序列（存进 first 的字符）</span>
+        <span id="seq-info"></span>
+      </div>
+      <div class="tiles" id="tiles"></div>
+
+      <div class="scan-panel" id="scan-panel">
+        <div class="panel-label">候选值：把排名第 r 个字符移到当前位置</div>
+        <div class="candidates" id="candidates"></div>
+      </div>
+
+      <div class="output-panel">
+        <div class="panel-label">ans 目前的内容</div>
+        <div class="output-row" id="output-row"></div>
+      </div>
+    </section>
+
+    <aside class="card code-panel">
+      <div class="step-top">
+        <span class="step-count" id="step-count">第 1 步 / 共 30 步</span>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+
+      <div class="step-title-row">
+        <div class="step-icon" id="step-icon">📥</div>
+        <h2 id="step-title">读取字符串</h2>
+      </div>
+
+      <div class="plain-box">
+        <div class="plain-label">这一步在做什么</div>
+        <p id="step-text"></p>
+      </div>
+
+      <div class="code-view" id="code-view"></div>
+
+      <div class="controls">
+        <button class="btn ghost" id="btn-prev" type="button">← 上一步</button>
+        <button class="btn primary" id="btn-next" type="button">下一步 →</button>
+        <button class="btn soft" id="btn-play" type="button">▶ 自动播放</button>
+        <button class="btn ghost" id="btn-reset" type="button">重置</button>
+      </div>
+
+      <div class="output-box hidden" id="output-box">
+        <div class="output-title">程序输出</div>
+        <pre id="output-lines"></pre>
+      </div>
+
+      <div class="vars-panel">
+        <div class="vars-title">变量现在是多少 <span>橙色 = 这一步刚变化</span></div>
+        <div class="scalar-grid" id="scalar-vars"></div>
+        <div class="array-list" id="array-vars"></div>
+      </div>
+
+      <div class="step-hint">也可以用键盘 ← → 切换步骤 · 自动播放约 2.4 秒一步</div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const JAVA_CODE = `import java.util.*;
+
+public class Main {
+
+    static String solve(String s) {
+        // remaining 保存还没输出的字符（原相对顺序）
+        Deque<Integer> remaining = new ArrayDeque<>();
+        for (int i = 0; i < s.length(); i++) {
+            remaining.addLast(s.charAt(i) - '0');
+        }
+
+        StringBuilder ans = new StringBuilder(s.length());
+        int[] first = new int[10]; // 暂存剩余序列的前 10 个
+
+        while (!remaining.isEmpty()) {
+            int take = Math.min(10, remaining.size());
+            for (int r = 0; r < take; r++) {
+                first[r] = remaining.pollFirst();
+            }
+
+            // r = 0 一定合法：不移动队首，值不变
+            int bestR = 0;
+            int bestValue = first[0];
+
+            for (int r = 1; r < take; r++) {
+                int d = first[r];
+                if (r <= d) {               // 左移 r 步要求 r <= d
+                    int value = d - r;
+                    if (value > bestValue) { // 相等时保留靠前的
+                        bestValue = value;
+                        bestR = r;
+                    }
+                }
+            }
+
+            ans.append(bestValue); // 选中的字符变成 bestValue
+
+            // 其余字符按原顺序放回队首（倒序 addFirst）
+            for (int r = take - 1; r >= 0; r--) {
+                if (r != bestR) {
+                    remaining.addFirst(first[r]);
+                }
+            }
+        }
+
+        return ans.toString();
+    }
+
+    public static void main(String[] args) {
+        Scanner in = new Scanner(System.in);
+
+        int t = in.nextInt();
+        in.nextLine();
+
+        StringBuilder out = new StringBuilder();
+        while (t-- > 0) {
+            String s = in.nextLine().trim();
+            out.append(solve(s)).append('\\n');
+        }
+        System.out.print(out);
+    }
+}`;
+
+  const CODE_LINES = JAVA_CODE.split('\n');
+
+  function lineOf(text, occ = 0) {
+    let pos = 0;
+    let idx = -1;
+    for (let k = 0; k <= occ; k++) {
+      idx = JAVA_CODE.indexOf(text, pos);
+      if (idx < 0) return 1;
+      pos = idx + text.length;
+    }
+    return JAVA_CODE.slice(0, idx).split('\n').length;
+  }
+
+  const L = {
+    readT: lineOf('int t = in.nextInt();'),
+    skipLine: lineOf('in.nextLine();'),
+    readS: lineOf('String s = in.nextLine().trim();'),
+    createRem: lineOf('Deque<Integer> remaining = new ArrayDeque<>();'),
+    forAdd: lineOf('for (int i = 0; i < s.length(); i++) {'),
+    addLast: lineOf("remaining.addLast(s.charAt(i) - '0');"),
+    createAns: lineOf('StringBuilder ans = new StringBuilder(s.length());'),
+    createFirst: lineOf('int[] first = new int[10];'),
+    whileRem: lineOf('while (!remaining.isEmpty()) {'),
+    takeLine: lineOf('int take = Math.min(10, remaining.size());'),
+    forPoll: lineOf('for (int r = 0; r < take; r++) {'),
+    pollLine: lineOf('first[r] = remaining.pollFirst();'),
+    initBestR: lineOf('int bestR = 0;'),
+    initBestVal: lineOf('int bestValue = first[0];'),
+    forScan: lineOf('for (int r = 1; r < take; r++) {'),
+    getD: lineOf('int d = first[r];'),
+    checkValid: lineOf('if (r <= d) {'),
+    getVal: lineOf('int value = d - r;'),
+    checkBetter: lineOf('if (value > bestValue) {'),
+    setBestVal: lineOf('bestValue = value;'),
+    setBestR: lineOf('bestR = r;'),
+    appendAns: lineOf('ans.append(bestValue);'),
+    forRestore: lineOf('for (int r = take - 1; r >= 0; r--) {'),
+    ifNotBest: lineOf('if (r != bestR) {'),
+    addFirst: lineOf('remaining.addFirst(first[r]);'),
+    returnAns: lineOf('return ans.toString();'),
+    printOut: lineOf('System.out.print(out);')
+  };
+
+  // ---------- 生成代码执行帧 ----------
+  const V = {
+    s: '—',
+    take: '—',
+    r: '—',
+    d: '—',
+    value: '—',
+    bestR: '—',
+    bestValue: '—',
+    ans: '—',
+    remaining: null,
+    first: null
+  };
+
+  const visual = {
+    seq: [],
+    showCandidates: false,
+    scanR: null,
+    invalidR: null,
+    tieR: null,
+    chosenR: null,
+    currentBestR: null,
+    output: ''
+  };
+
+  const frames = [];
+
+  function resetRoundHighlights() {
+    V.r = '—';
+    V.d = '—';
+    V.value = '—';
+    V.bestR = '—';
+    V.bestValue = '—';
+    visual.scanR = null;
+    visual.invalidR = null;
+    visual.tieR = null;
+    visual.chosenR = null;
+    visual.currentBestR = null;
+  }
+
+  function snap(cfg) {
+    frames.push({
+      lines: cfg.lines || [cfg.line],
+      icon: cfg.icon || '▶',
+      title: cfg.title,
+      text: cfg.text,
+      changed: cfg.changed || [],
+      vars: JSON.parse(JSON.stringify(V)),
+      visual: {
+        seq: visual.seq.slice(),
+        showCandidates: visual.showCandidates,
+        scanR: visual.scanR,
+        invalidR: visual.invalidR,
+        tieR: visual.tieR,
+        chosenR: visual.chosenR,
+        currentBestR: visual.currentBestR,
+        output: visual.output
+      },
+      output: cfg.output || null
+    });
+  }
+
+  function buildFrames() {
+    // 1. 读取输入
+    V.s = '1709';
+    visual.seq = [1, 7, 0, 9];
+    snap({
+      lines: [L.readT, L.skipLine, L.readS],
+      icon: '📥',
+      title: '读取字符串',
+      text: '这里用样例中的 1709 演示。程序读到字符串 s = "1709"，接下来会调用 solve(s) 求最大结果。',
+      changed: ['s']
+    });
+
+    // 2. 创建 remaining 并装入字符
+    V.remaining = [1, 7, 0, 9];
+    snap({
+      lines: [L.createRem, L.forAdd, L.addLast],
+      icon: '📦',
+      title: '把字符放进 remaining',
+      text: '把 1709 的每一位转成数字 0~9，依次 addLast 到 remaining 队列：remaining = [1, 7, 0, 9]，顺序就是原相对顺序。',
+      changed: ['remaining']
+    });
+
+    // 3. 创建 ans 与 first
+    V.ans = '';
+    V.first = new Array(10).fill(0);
+    snap({
+      lines: [L.createAns, L.createFirst],
+      icon: '🧰',
+      title: '创建 ans 和 first',
+      text: 'ans 用来拼答案；first 是长度为 10 的数组，暂存每轮从 remaining 取出的前 10 个字符。int 数组默认全是 0。',
+      changed: ['ans', 'first']
+    });
+
+    // ===== 第 1 轮 =====
+    resetRoundHighlights();
+    V.take = 4;
+    visual.seq = [1, 7, 0, 9];
+    visual.showCandidates = false;
+    visual.output = '';
+    snap({
+      lines: [L.whileRem, L.takeLine],
+      icon: '🔁',
+      title: '第 1 轮：计算 take',
+      text: 'remaining 有 4 个字符，非空，进入 while。take = min(10, 4) = 4，这一轮最多检查前 4 个字符。',
+      changed: ['take']
+    });
+
+    V.r = '0..3';
+    V.first = [1, 7, 0, 9, 0, 0, 0, 0, 0, 0];
+    V.remaining = [];
+    visual.seq = [1, 7, 0, 9];
+    visual.showCandidates = true;
+    snap({
+      lines: [L.forPoll, L.pollLine],
+      icon: '📥',
+      title: '取出前 4 个放进 first',
+      text: '循环 r=0..3，把 remaining 队首依次 pollFirst 放进 first[0..3]：first = [1, 7, 0, 9, 0, ...]。此时 remaining 暂时为空，等会儿会把没选中的放回去。',
+      changed: ['r', 'first', 'remaining']
+    });
+
+    V.bestR = 0;
+    V.bestValue = 1;
+    visual.currentBestR = 0;
+    snap({
+      lines: [L.initBestR, L.initBestVal],
+      icon: '🏁',
+      title: '初始化 bestR 和 bestValue',
+      text: '先假设不改动队首：bestR = 0，bestValue = first[0] = 1。r=0 表示不移动，永远合法，所以答案至少不会比队首更差。',
+      changed: ['bestR', 'bestValue']
+    });
+
+    V.r = 1;
+    V.d = 7;
+    V.value = 6;
+    V.bestR = 1;
+    V.bestValue = 6;
+    visual.scanR = 1;
+    visual.currentBestR = 1;
+    snap({
+      lines: [L.forScan, L.getD, L.checkValid, L.getVal, L.checkBetter, L.setBestVal, L.setBestR],
+      icon: '🔎',
+      title: 'r = 1：d = 7，得到 6',
+      text: '查看排名 r=1 的字符：d=7。1 <= 7 合法，候选值 value = 7 - 1 = 6；6 > 当前 bestValue=1，所以更新 bestValue=6、bestR=1。',
+      changed: ['r', 'd', 'value', 'bestR', 'bestValue']
+    });
+
+    V.r = 2;
+    V.d = 0;
+    V.value = '—';
+    visual.scanR = 2;
+    visual.invalidR = 2;
+    visual.currentBestR = 1;
+    snap({
+      lines: [L.forScan, L.getD, L.checkValid],
+      icon: '🚫',
+      title: 'r = 2：d = 0，不合法',
+      text: '查看排名 r=2 的字符：d=0。条件 2 <= 0 不成立，数字 0 走不了 2 步，直接跳过。best 保持 r=1（值 6）。',
+      changed: ['r', 'd', 'value']
+    });
+
+    V.r = 3;
+    V.d = 9;
+    V.value = 6;
+    visual.scanR = 3;
+    visual.invalidR = null;
+    visual.tieR = 3;
+    visual.currentBestR = 1;
+    snap({
+      lines: [L.forScan, L.getD, L.checkValid, L.getVal, L.checkBetter],
+      icon: '⚖️',
+      title: 'r = 3：d = 9，也是 6',
+      text: '查看排名 r=3 的字符：d=9。3 <= 9 合法，候选值 9 - 3 = 6。判断 6 > 6 不成立（严格大于），所以 best 仍是 r=1——并列时保留靠前的。',
+      changed: ['r', 'd', 'value']
+    });
+
+    V.ans = '6';
+    visual.chosenR = 1;
+    visual.currentBestR = null;
+    visual.output = '6';
+    snap({
+      lines: [L.appendAns],
+      icon: '✍️',
+      title: '把本轮结果 6 放进答案',
+      text: '循环结束，bestValue=6。把 6 追加到 ans，当前答案为 "6"；被选中的是排名 r=1 的 7，它减 1 后变成 6 放到当前位置。',
+      changed: ['ans']
+    });
+
+    V.remaining = [1, 0, 9];
+    V.r = '恢复';
+    visual.seq = [1, 0, 9];
+    visual.showCandidates = false;
+    visual.scanR = null;
+    visual.tieR = null;
+    visual.chosenR = null;
+    visual.currentBestR = null;
+    visual.output = '6';
+    snap({
+      lines: [L.forRestore, L.ifNotBest, L.addFirst],
+      icon: '↩️',
+      title: '把没选中的放回 remaining',
+      text: '倒序 r=3→2→1→0 把 first 中的字符 addFirst 回队首：first[3]=9、first[2]=0、first[0]=1 放回，r=1（7）已选中不放回。remaining 恢复为 [1, 0, 9]。',
+      changed: ['r', 'remaining']
+    });
+
+    // ===== 第 2 轮 =====
+    resetRoundHighlights();
+    V.take = 3;
+    visual.seq = [1, 0, 9];
+    visual.showCandidates = false;
+    visual.output = '6';
+    snap({
+      lines: [L.whileRem, L.takeLine],
+      icon: '🔁',
+      title: '第 2 轮：take = 3',
+      text: 'remaining = [1, 0, 9]，共有 3 个字符，take = min(10, 3) = 3。',
+      changed: ['take']
+    });
+
+    V.r = '0..2';
+    V.first = [1, 0, 9, 0, 0, 0, 0, 0, 0, 0];
+    V.remaining = [];
+    visual.showCandidates = true;
+    snap({
+      lines: [L.forPoll, L.pollLine],
+      icon: '📥',
+      title: '取出 [1, 0, 9] 到 first',
+      text: '把 remaining 的前 3 个字符取到 first：first[0]=1，first[1]=0，first[2]=9。remaining 再次暂时为空。',
+      changed: ['r', 'first', 'remaining']
+    });
+
+    V.bestR = 0;
+    V.bestValue = 1;
+    visual.currentBestR = 0;
+    snap({
+      lines: [L.initBestR, L.initBestVal],
+      icon: '🏁',
+      title: '初始化：bestR = 0',
+      text: '仍然先假设 r=0 的队首最优：bestR=0，bestValue=first[0]=1。',
+      changed: ['bestR', 'bestValue']
+    });
+
+    V.r = 1;
+    V.d = 0;
+    V.value = '—';
+    visual.scanR = 1;
+    visual.invalidR = 1;
+    visual.currentBestR = 0;
+    snap({
+      lines: [L.forScan, L.getD, L.checkValid],
+      icon: '🚫',
+      title: 'r = 1：d = 0，不合法',
+      text: 'r=1 的字符 d=0，1 <= 0 不成立，跳过。best 保持 r=0（值 1）。',
+      changed: ['r', 'd', 'value']
+    });
+
+    V.r = 2;
+    V.d = 9;
+    V.value = 7;
+    V.bestR = 2;
+    V.bestValue = 7;
+    visual.scanR = 2;
+    visual.invalidR = null;
+    visual.currentBestR = 2;
+    snap({
+      lines: [L.forScan, L.getD, L.checkValid, L.getVal, L.checkBetter, L.setBestVal, L.setBestR],
+      icon: '🔎',
+      title: 'r = 2：d = 9，得到 7',
+      text: 'r=2 的字符 d=9，2 <= 9 合法，候选值 9 - 2 = 7；7 > 1，更新 bestValue=7、bestR=2。这是本轮最大值。',
+      changed: ['r', 'd', 'value', 'bestR', 'bestValue']
+    });
+
+    V.ans = '67';
+    visual.chosenR = 2;
+    visual.currentBestR = null;
+    visual.output = '67';
+    snap({
+      lines: [L.appendAns],
+      icon: '✍️',
+      title: '输出 7，答案变成 67',
+      text: '把 bestValue=7 追加到 ans，当前答案是 "67"。',
+      changed: ['ans']
+    });
+
+    V.remaining = [1, 0];
+    V.r = '恢复';
+    visual.seq = [1, 0];
+    visual.showCandidates = false;
+    visual.scanR = null;
+    visual.chosenR = null;
+    visual.currentBestR = null;
+    visual.output = '67';
+    snap({
+      lines: [L.forRestore, L.ifNotBest, L.addFirst],
+      icon: '↩️',
+      title: '剩余字符变成 [1, 0]',
+      text: '倒序放回除 r=2（9）外的字符：first[1]=0、first[0]=1 → remaining = [1, 0]。',
+      changed: ['r', 'remaining']
+    });
+
+    // ===== 第 3 轮 =====
+    resetRoundHighlights();
+    V.take = 2;
+    visual.seq = [1, 0];
+    visual.showCandidates = false;
+    visual.output = '67';
+    snap({
+      lines: [L.whileRem, L.takeLine],
+      icon: '🔁',
+      title: '第 3 轮：take = 2',
+      text: 'remaining = [1, 0]，take = min(10, 2) = 2。',
+      changed: ['take']
+    });
+
+    V.r = '0..1';
+    V.first = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    V.remaining = [];
+    visual.showCandidates = true;
+    snap({
+      lines: [L.forPoll, L.pollLine],
+      icon: '📥',
+      title: '取出 [1, 0] 到 first',
+      text: 'first[0]=1，first[1]=0；remaining 暂时为空。',
+      changed: ['r', 'first', 'remaining']
+    });
+
+    V.bestR = 0;
+    V.bestValue = 1;
+    visual.currentBestR = 0;
+    snap({
+      lines: [L.initBestR, L.initBestVal],
+      icon: '🏁',
+      title: '初始化：bestR = 0',
+      text: 'bestR=0，bestValue=first[0]=1。',
+      changed: ['bestR', 'bestValue']
+    });
+
+    V.r = 1;
+    V.d = 0;
+    V.value = '—';
+    visual.scanR = 1;
+    visual.invalidR = 1;
+    visual.currentBestR = 0;
+    snap({
+      lines: [L.forScan, L.getD, L.checkValid],
+      icon: '🚫',
+      title: 'r = 1：d = 0，不合法',
+      text: '1 <= 0 不成立，跳过；best 保持 r=0。',
+      changed: ['r', 'd', 'value']
+    });
+
+    V.ans = '671';
+    visual.chosenR = 0;
+    visual.currentBestR = null;
+    visual.output = '671';
+    snap({
+      lines: [L.appendAns],
+      icon: '✍️',
+      title: '输出 1，答案变成 671',
+      text: '循环结束，bestValue=1，ans 追加 1 变成 "671"。',
+      changed: ['ans']
+    });
+
+    V.remaining = [0];
+    V.r = '恢复';
+    visual.seq = [0];
+    visual.showCandidates = false;
+    visual.scanR = null;
+    visual.chosenR = null;
+    visual.currentBestR = null;
+    visual.output = '671';
+    snap({
+      lines: [L.forRestore, L.ifNotBest, L.addFirst],
+      icon: '↩️',
+      title: '剩余字符变成 [0]',
+      text: 'r=0（1）已选中不放回；r=1 的 0 放回队首 → remaining = [0]。',
+      changed: ['r', 'remaining']
+    });
+
+    // ===== 第 4 轮 =====
+    resetRoundHighlights();
+    V.take = 1;
+    visual.seq = [0];
+    visual.showCandidates = false;
+    visual.output = '671';
+    snap({
+      lines: [L.whileRem, L.takeLine],
+      icon: '🔁',
+      title: '第 4 轮：take = 1',
+      text: 'remaining 只剩 [0]，take = min(10, 1) = 1。',
+      changed: ['take']
+    });
+
+    V.r = '0..0';
+    V.first = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    V.remaining = [];
+    visual.showCandidates = true;
+    snap({
+      lines: [L.forPoll, L.pollLine],
+      icon: '📥',
+      title: '取出 [0] 到 first',
+      text: 'first[0]=0，remaining 暂时为空。',
+      changed: ['r', 'first', 'remaining']
+    });
+
+    V.bestR = 0;
+    V.bestValue = 0;
+    visual.currentBestR = 0;
+    snap({
+      lines: [L.initBestR, L.initBestVal, L.forScan],
+      icon: '🏁',
+      title: '初始化：bestR = 0，bestValue = 0',
+      text: 'bestR=0，bestValue=first[0]=0。因为 take=1，for 循环 r=1; r<1 不会执行，直接看 r=0 的结果。',
+      changed: ['bestR', 'bestValue']
+    });
+
+    V.ans = '6710';
+    visual.chosenR = 0;
+    visual.currentBestR = null;
+    visual.output = '6710';
+    snap({
+      lines: [L.appendAns],
+      icon: '✍️',
+      title: '输出 0，答案变成 6710',
+      text: 'bestValue=0，ans 追加 0，得到 "6710"。',
+      changed: ['ans']
+    });
+
+    V.remaining = [];
+    V.r = '结束';
+    visual.seq = [];
+    visual.showCandidates = false;
+    visual.scanR = null;
+    visual.chosenR = null;
+    visual.currentBestR = null;
+    visual.output = '6710';
+    snap({
+      lines: [L.forRestore, L.ifNotBest],
+      icon: '↩️',
+      title: '没有字符需要放回',
+      text: '恢复循环里 r=0 正好等于 bestR，不执行 addFirst，remaining 保持为空。',
+      changed: ['r', 'remaining']
+    });
+
+    // 最终返回与输出
+    visual.seq = [];
+    visual.showCandidates = false;
+    snap({
+      lines: [L.whileRem, L.returnAns, L.printOut],
+      icon: '🏆',
+      title: '程序结束，输出 6710',
+      text: 'remaining 为空，while 结束；solve 返回 ans = "6710"，main 在最后把它输出。最终答案就是 6710。',
+      changed: [],
+      output: '6710'
+    });
+  }
+
+  buildFrames();
+
+  // ---------- DOM ----------
+  const el = {
+    seqInfo: document.getElementById('seq-info'),
+    tiles: document.getElementById('tiles'),
+    scanPanel: document.getElementById('scan-panel'),
+    candidates: document.getElementById('candidates'),
+    outputRow: document.getElementById('output-row'),
+    stepCount: document.getElementById('step-count'),
+    progressFill: document.getElementById('progress-fill'),
+    stepIcon: document.getElementById('step-icon'),
+    stepTitle: document.getElementById('step-title'),
+    stepText: document.getElementById('step-text'),
+    scalarVars: document.getElementById('scalar-vars'),
+    arrayVars: document.getElementById('array-vars'),
+    codeView: document.getElementById('code-view'),
+    outputBox: document.getElementById('output-box'),
+    outputLines: document.getElementById('output-lines'),
+    btnPrev: document.getElementById('btn-prev'),
+    btnNext: document.getElementById('btn-next'),
+    btnPlay: document.getElementById('btn-play'),
+    btnReset: document.getElementById('btn-reset')
+  };
+
+  let current = 0;
+  let playing = false;
+  let playTimer = null;
+
+  function buildCodeView() {
+    el.codeView.innerHTML = '';
+    CODE_LINES.forEach((text, idx) => {
+      const line = document.createElement('div');
+      line.className = 'code-line' + (/^\s*\/\//.test(text) ? ' comment' : '');
+      line.dataset.line = String(idx + 1);
+
+      const ln = document.createElement('span');
+      ln.className = 'ln';
+      ln.textContent = String(idx + 1);
+
+      const lc = document.createElement('span');
+      lc.className = 'lc';
+      lc.textContent = text;
+
+      line.appendChild(ln);
+      line.appendChild(lc);
+      el.codeView.appendChild(line);
+    });
+  }
+
+  function candidatesFor(seq) {
+    const take = Math.min(10, seq.length);
+    const list = [];
+    for (let r = 0; r < take; r++) {
+      const d = seq[r];
+      list.push({ r, d, valid: r <= d, value: d - r });
+    }
+    return list;
+  }
+
+  function renderTiles(frame) {
+    const v = frame.visual;
+    if (!v.seq.length) {
+      el.tiles.innerHTML = '<div class="empty-seq">剩余序列为空</div>';
+      return;
+    }
+    el.seqInfo.textContent = `共 ${v.seq.length} 个字符`;
+    el.tiles.innerHTML = v.seq.map((d, i) => {
+      const classes = ['tile'];
+      let note = '';
+      if (v.scanR === i) {
+        classes.push('scanning');
+        note = '正在看';
+      }
+      if (v.invalidR === i) {
+        classes.push('invalid');
+        note = '不合法';
+      }
+      if (v.tieR === i) {
+        classes.push('tie');
+        note = '并列';
+      }
+      if (v.chosenR === i) {
+        classes.push('chosen');
+        note = '选中';
+      }
+      return `
+        <div class="${classes.join(' ')}" style="animation-delay:${i * 35}ms">
+          <span class="tile-rank">r=${i}</span>
+          <span class="tile-digit">${d}</span>
+          <span class="tile-note">${note}</span>
+        </div>`;
+    }).join('');
+  }
+
+  function renderCandidates(frame) {
+    const v = frame.visual;
+    const show = v.showCandidates && v.seq.length > 0;
+    el.scanPanel.classList.toggle('hidden', !show);
+    if (!show) {
+      el.candidates.innerHTML = '';
+      return;
+    }
+    const list = candidatesFor(v.seq);
+    el.candidates.innerHTML = list.map((c) => {
+      const classes = ['cand'];
+      if (!c.valid) classes.push('invalid');
+      if (v.scanR === c.r) classes.push('scanning');
+      if (v.tieR === c.r) classes.push('tie');
+      if (v.currentBestR === c.r) classes.push('best');
+      if (v.chosenR === c.r) classes.push('chosen');
+
+      let note = '';
+      if (!c.valid) note = '不合法';
+      else if (v.chosenR === c.r) note = '✓ 选中';
+      else if (v.tieR === c.r) note = '并列，保留靠前';
+      else if (v.currentBestR === c.r) note = '当前最大';
+      else if (v.scanR === c.r) note = '正在检查';
+      else note = '合法候选';
+
+      const calc = c.valid
+        ? `${c.d} − ${c.r} = <b>${c.value}</b>`
+        : `${c.d} 不够移 ${c.r} 步`;
+
+      return `
+        <div class="${classes.join(' ')}" style="animation-delay:${c.r * 35}ms">
+          <div class="cand-r">r = ${c.r}</div>
+          <div class="cand-calc">${calc}</div>
+          <div class="cand-note">${note}</div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderOutput(frame) {
+    const out = frame.visual.output || '';
+    if (!out) {
+      el.outputRow.innerHTML = '<span class="out-empty">ans 还是空的</span>';
+      return;
+    }
+    el.outputRow.innerHTML = out.split('').map((ch, i) => {
+      const isNew = i === out.length - 1 && frame.changed.includes('ans') && !frame.output;
+      return `<span class="out-cell${isNew ? ' new' : ''}">${ch}</span>`;
+    }).join('');
+  }
+
+  const SCALAR_NAMES = ['s', 'take', 'r', 'd', 'value', 'bestR', 'bestValue', 'ans'];
+
+  function fmtScalar(val) {
+    if (val === null || val === undefined || val === '—') return '—';
+    return String(val);
+  }
+
+  function renderVars(frame) {
+    const changed = new Set(frame.changed || []);
+    el.scalarVars.innerHTML = SCALAR_NAMES.map((name) => {
+      const val = frame.vars[name];
+      const isUnset = val === '—' || val === null || val === undefined;
+      const cls = ['var-box'];
+      if (isUnset) cls.push('unset');
+      if (changed.has(name)) cls.push('changed');
+      return `
+        <div class="${cls.join(' ')}">
+          <div class="var-name">${name}</div>
+          <div class="var-val">${fmtScalar(val)}</div>
+        </div>`;
+    }).join('');
+
+    const rows = [];
+    const addArray = (name, arr) => {
+      const isChanged = changed.has(name);
+      let cells = '';
+      if (!arr) {
+        cells = '<span class="array-unset">还没创建</span>';
+      } else if (!arr.length) {
+        cells = '<span class="array-unset">（空）</span>';
+      } else {
+        for (let i = 0; i < arr.length; i++) {
+          cells += `
+            <span class="array-cell">
+              <span class="idx">${i}</span>${arr[i]}
+            </span>`;
+        }
+      }
+      rows.push(`
+        <div class="array-row${isChanged ? ' changed' : ''}">
+          <span class="array-name">${name}</span>
+          ${cells}
+        </div>`);
+    };
+
+    addArray('remaining', frame.vars.remaining);
+    addArray('first', frame.vars.first);
+    el.arrayVars.innerHTML = rows.join('');
+  }
+
+  function renderCode(frame) {
+    const activeLines = new Set(frame.lines);
+    el.codeView.querySelectorAll('.code-line').forEach((line) => {
+      const no = Number(line.dataset.line);
+      line.classList.toggle('active', activeLines.has(no));
+    });
+
+    const firstActive = el.codeView.querySelector('.code-line.active');
+    if (firstActive) {
+      const containerRect = el.codeView.getBoundingClientRect();
+      const lineRect = firstActive.getBoundingClientRect();
+      const targetTop = el.codeView.scrollTop + (lineRect.top - containerRect.top)
+        - el.codeView.clientHeight / 2 + lineRect.height / 2;
+      el.codeView.scrollTop = Math.max(0, targetTop);
+    }
+  }
+
+  function renderStep(index, redraw = true) {
+    current = Math.max(0, Math.min(frames.length - 1, index));
+    const frame = frames[current];
+
+    el.stepCount.textContent = `第 ${current + 1} 步 / 共 ${frames.length} 步`;
+    el.progressFill.style.width = `${((current + 1) / frames.length) * 100}%`;
+    el.stepIcon.textContent = frame.icon;
+    el.stepTitle.textContent = frame.title;
+    el.stepText.textContent = frame.text;
+
+    renderVars(frame);
+    renderCode(frame);
+    renderTiles(frame);
+    renderCandidates(frame);
+    renderOutput(frame);
+
+    if (frame.output) {
+      el.outputBox.classList.remove('hidden');
+      el.outputLines.textContent = frame.output;
+    } else {
+      el.outputBox.classList.add('hidden');
+    }
+
+    el.btnPrev.disabled = current === 0;
+    el.btnNext.disabled = current === frames.length - 1;
+  }
+
+  function nextStep() {
+    if (current >= frames.length - 1) return;
+    renderStep(current + 1);
+  }
+
+  function prevStep() {
+    if (current <= 0) return;
+    renderStep(current - 1);
+  }
+
+  function stopPlay() {
+    playing = false;
+    clearInterval(playTimer);
+    playTimer = null;
+    el.btnPlay.textContent = '▶ 自动播放';
+  }
+
+  function startPlay() {
+    if (current >= frames.length - 1) renderStep(0);
+    playing = true;
+    el.btnPlay.textContent = '⏸ 暂停播放';
+    playTimer = setInterval(() => {
+      if (current >= frames.length - 1) {
+        stopPlay();
+        return;
+      }
+      renderStep(current + 1);
+    }, 2400);
+  }
+
+  function resetAll() {
+    stopPlay();
+    renderStep(0);
+  }
+
+  function bindEvents() {
+    el.btnPrev.addEventListener('click', () => {
+      stopPlay();
+      prevStep();
+    });
+
+    el.btnNext.addEventListener('click', () => {
+      stopPlay();
+      nextStep();
+    });
+
+    el.btnPlay.addEventListener('click', () => {
+      if (playing) stopPlay();
+      else startPlay();
+    });
+
+    el.btnReset.addEventListener('click', resetAll);
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') {
+        stopPlay();
+        nextStep();
+      } else if (event.key === 'ArrowLeft') {
+        stopPlay();
+        prevStep();
+      }
+    });
+  }
+
+  buildCodeView();
+  bindEvents();
+  renderStep(0);
+})();
+</script>
+</body>
+</html>

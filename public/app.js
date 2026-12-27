@@ -79,6 +79,11 @@
     btnCopyCode: document.getElementById('btn-copy-code'),
     btnFillSample: document.getElementById('btn-fill-sample'),
     btnClearProgress: document.getElementById('btn-clear-progress'),
+    btnGlossary: document.getElementById('btn-glossary'),
+    glossaryModal: document.getElementById('glossary-modal'),
+    glossaryNav: document.getElementById('glossary-nav'),
+    glossaryContent: document.getElementById('glossary-content'),
+    btnCloseGlossary: document.getElementById('btn-close-glossary'),
     toast: document.getElementById('toast')
   };
 
@@ -91,6 +96,7 @@
   let checkSeq = 0;
   let checkAbort = null;
   let lastDiagnostics = [];
+  let glossaryTermId = 'time-complexity';
 
   let toastTimer = null;
 
@@ -194,6 +200,63 @@
     }
   }
 
+  /* ---------- 算法术语菜单 ---------- */
+
+  function getGlossaryTerms() {
+    const data = window.ALGO_GLOSSARY;
+    if (!data || !Array.isArray(data.categories)) return [];
+    const list = [];
+    data.categories.forEach((category) => {
+      (category.terms || []).forEach((term) => list.push(term));
+    });
+    return list;
+  }
+
+  function renderGlossaryNav(activeId) {
+    const data = window.ALGO_GLOSSARY;
+    if (!data || !el.glossaryNav) return;
+
+    el.glossaryNav.innerHTML = (data.categories || []).map((category) => `
+      <div class="glossary-nav-group">
+        <div class="glossary-nav-title">${esc(category.name)}</div>
+        ${(category.terms || []).map((term) => `
+          <button type="button" class="glossary-nav-item ${term.id === activeId ? 'active' : ''}" data-glossary-term="${esc(term.id)}">
+            <span>${esc(term.name)}</span>
+            ${term.tag ? `<span class="glossary-nav-tag">${esc(term.tag)}</span>` : ''}
+          </button>`).join('')}
+      </div>`).join('');
+  }
+
+  function showGlossaryTerm(termId) {
+    const terms = getGlossaryTerms();
+    if (!terms.length) {
+      el.glossaryContent.innerHTML = '<div class="empty-state">术语数据未加载。</div>';
+      return;
+    }
+    const term = terms.find((item) => item.id === termId) || terms[0];
+    glossaryTermId = term.id;
+    renderGlossaryNav(term.id);
+    el.glossaryContent.innerHTML = term.html || '';
+    el.glossaryContent.scrollTop = 0;
+  }
+
+  function openGlossary() {
+    if (!el.glossaryModal) return;
+    el.glossaryModal.classList.remove('hidden');
+    document.body.classList.add('glossary-open');
+    showGlossaryTerm(glossaryTermId);
+    setTimeout(() => {
+      if (el.btnCloseGlossary) el.btnCloseGlossary.focus();
+    }, 30);
+  }
+
+  function closeGlossary() {
+    if (!el.glossaryModal || el.glossaryModal.classList.contains('hidden')) return;
+    el.glossaryModal.classList.add('hidden');
+    document.body.classList.remove('glossary-open');
+    if (el.btnGlossary) el.btnGlossary.focus();
+  }
+
   /* ---------- 题目列表与进度 ---------- */
 
   function updateProgress() {
@@ -230,6 +293,7 @@
     el.problemList.innerHTML = problems.map((p) => {
       const diffClass = DIFF_CLASS[p.difficulty] || 'medium';
       const tags = (p.tags || []).map((tag) => `<span class="tag">${esc(tag)}</span>`).join('');
+      const visualTag = p.hasVisual ? '<span class="tag tag-visual">✦ 图解</span>' : '';
       const order = String(p.order ?? '').padStart(2, '0');
       const check = solved[p.id] ? '<span class="solved-dot" title="已通过">✓</span>' : '';
       return `
@@ -241,6 +305,7 @@
           </div>
           <div class="problem-meta">
             <span class="diff-pill ${diffClass}">${esc(p.difficulty || '中等')}</span>
+            ${visualTag}
             ${tags}
           </div>
         </button>`;
@@ -354,12 +419,25 @@
     const hasCurrentLang = Boolean(codeMap[state.language]);
     const codeLang = hasCurrentLang ? state.language : (availableLangs[0] || 'java');
     const code = codeMap[codeLang] || '';
+    const visual = p.visual;
+    const codeVisual = visual && Array.isArray(visual.items)
+      ? (visual.items.find((item) => /代码/.test(item.title || '')) || visual.items[0])
+      : null;
 
     el.statementBody.innerHTML = `
       <div class="solution-head">
         <h1>${esc(p.title)} · 题解</h1>
         <span class="solution-badge">参考思路</span>
       </div>
+
+      ${codeVisual ? `
+        <a class="visual-inline-link" href="${esc(resolveUrl(codeVisual.url))}" target="_blank" rel="noopener">
+          <span class="visual-inline-icon">✦</span>
+          <span>
+            <b>配合代码逐行执行动画一起看</b>
+            <small>${esc(codeVisual.badge ? `${codeVisual.badge} · 看每一行代码怎么跑、变量怎么变` : '看每一行代码怎么跑、变量怎么变')} →</small>
+          </span>
+        </a>` : ''}
 
       <section class="stmt-section">
         <h2>${esc(sol.title || '解题思路')}</h2>
@@ -380,12 +458,51 @@
     el.statementBody.scrollTop = 0;
   }
 
+  function renderVisual() {
+    const p = state.problem;
+    const visual = p && p.visual;
+    if (!visual) {
+      el.statementBody.innerHTML = '<div class="empty-state">这道题暂时没有配置图解。</div>';
+      return;
+    }
+
+    const items = Array.isArray(visual.items) ? visual.items : [];
+    el.statementBody.innerHTML = `
+      <div class="visual-head">
+        <div class="visual-eyebrow">✦ 图文步骤解说</div>
+        <h1>${esc(visual.title || '图文步骤解说')}</h1>
+        <p>${esc(visual.desc || '把题目和代码拆成小步骤，一步一步看懂。')}</p>
+      </div>
+
+      <div class="visual-list">
+        ${items.map((item, index) => `
+          <a class="visual-card" href="${esc(resolveUrl(item.url))}" target="_blank" rel="noopener">
+            <div class="visual-card-icon">${esc(item.icon || '✦')}</div>
+            <div class="visual-card-body">
+              <div class="visual-card-title-row">
+                <strong>${esc(item.title || '')}</strong>
+                ${item.badge ? `<span class="visual-badge">${esc(item.badge)}</span>` : ''}
+              </div>
+              <p>${esc(item.desc || '')}</p>
+              <span class="visual-card-link">打开动画 ${index === 0 ? '①' : '②'} →</span>
+            </div>
+          </a>`).join('')}
+      </div>
+
+      <div class="visual-tip">
+        <b>怎么用：</b>两个页面都可以用「下一步」一步一步看，也可以点「自动播放」；代码页面还会同步显示每个变量和数组的值。
+      </div>
+    `;
+    el.statementBody.scrollTop = 0;
+  }
+
   function switchStatementTab(tab) {
     state.tab = tab;
     document.querySelectorAll('.statement-tabs .tab-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tab === tab);
     });
-    if (tab === 'solution') renderSolution();
+    if (tab === 'visual') renderVisual();
+    else if (tab === 'solution') renderSolution();
     else renderProblemStatement();
   }
 
@@ -495,11 +612,293 @@
     });
   }
 
+  function createJavaMemberSpecs() {
+    const m = (name, detail, doc, params = []) => ({ name, detail, doc, params });
+
+    const scanner = [
+      m('nextInt', 'Scanner → int', '读取下一个整数（int）'),
+      m('nextLong', 'Scanner → long', '读取下一个长整数（long）'),
+      m('nextDouble', 'Scanner → double', '读取下一个浮点数（double）'),
+      m('nextFloat', 'Scanner → float', '读取下一个浮点数（float）'),
+      m('next', 'Scanner → String', '读取下一个字符串（遇到空白结束）'),
+      m('nextLine', 'Scanner → String', '读取一整行字符串'),
+      m('nextBoolean', 'Scanner → boolean', '读取下一个布尔值'),
+      m('hasNext', 'Scanner → boolean', '是否还有下一个输入'),
+      m('hasNextInt', 'Scanner → boolean', '下一个输入是否是整数'),
+      m('hasNextLong', 'Scanner → boolean', '下一个输入是否是长整数'),
+      m('hasNextDouble', 'Scanner → boolean', '下一个输入是否是浮点数'),
+      m('hasNextLine', 'Scanner → boolean', '是否还有下一行'),
+      m('useDelimiter', 'Scanner → Scanner', '设置分隔符', ['pattern']),
+      m('close', 'Scanner → void', '关闭 Scanner')
+    ];
+
+    const str = [
+      m('length', 'String → int', '返回字符串长度'),
+      m('charAt', 'String → char', '取指定下标处的字符', ['index']),
+      m('substring', 'String → String', '从 begin 截取到末尾', ['begin']),
+      m('substring', 'String → String', '截取 [begin, end)', ['begin', 'end']),
+      m('equals', 'String → boolean', '判断两个字符串内容是否相等', ['other']),
+      m('equalsIgnoreCase', 'String → boolean', '忽略大小写比较是否相等', ['other']),
+      m('indexOf', 'String → int', '查找子串第一次出现的下标', ['target']),
+      m('lastIndexOf', 'String → int', '查找子串最后一次出现的下标', ['target']),
+      m('contains', 'String → boolean', '是否包含某个子串', ['target']),
+      m('startsWith', 'String → boolean', '是否以某个前缀开头', ['prefix']),
+      m('endsWith', 'String → boolean', '是否以某个后缀结尾', ['suffix']),
+      m('isEmpty', 'String → boolean', '字符串是否为空（长度为 0）'),
+      m('trim', 'String → String', '去掉首尾空白'),
+      m('toLowerCase', 'String → String', '转成小写'),
+      m('toUpperCase', 'String → String', '转成大写'),
+      m('toCharArray', 'String → char[]', '转成字符数组'),
+      m('split', 'String → String[]', '按正则切分字符串', ['regex']),
+      m('replace', 'String → String', '替换子串', ['target', 'replacement']),
+      m('compareTo', 'String → int', '按字典序比较', ['other']),
+      m('concat', 'String → String', '拼接字符串', ['other'])
+    ];
+
+    const stringBuilder = [
+      m('append', 'StringBuilder → StringBuilder', '在末尾追加内容', ['value']),
+      m('toString', 'StringBuilder → String', '转成 String'),
+      m('reverse', 'StringBuilder → StringBuilder', '反转字符串'),
+      m('length', 'StringBuilder → int', '返回长度'),
+      m('charAt', 'StringBuilder → char', '取指定下标字符', ['index']),
+      m('setLength', 'StringBuilder → void', '修改长度', ['newLength']),
+      m('delete', 'StringBuilder → StringBuilder', '删除 [start, end) 区间', ['start', 'end']),
+      m('insert', 'StringBuilder → StringBuilder', '在指定位置插入内容', ['index', 'value'])
+    ];
+
+    const list = [
+      m('add', 'List → boolean', '在末尾添加元素', ['element']),
+      m('add', 'List → void', '在下标 index 处插入元素', ['index', 'element']),
+      m('get', 'List → E', '获取下标 index 处的元素', ['index']),
+      m('set', 'List → E', '修改下标 index 处的元素', ['index', 'element']),
+      m('remove', 'List → E', '删除下标 index 处的元素', ['index']),
+      m('size', 'List → int', '返回元素个数'),
+      m('isEmpty', 'List → boolean', '列表是否为空'),
+      m('contains', 'List → boolean', '是否包含某个元素', ['element']),
+      m('indexOf', 'List → int', '查找元素第一次出现的下标', ['element']),
+      m('clear', 'List → void', '清空列表'),
+      m('sort', 'List → void', '按比较器排序', ['comparator']),
+      m('toArray', 'List → Object[]', '转换成数组')
+    ];
+
+    const map = [
+      m('put', 'Map → V', '存入键值对 key → value', ['key', 'value']),
+      m('get', 'Map → V', '根据 key 取值', ['key']),
+      m('getOrDefault', 'Map → V', '取不到时返回默认值', ['key', 'defaultValue']),
+      m('containsKey', 'Map → boolean', '是否包含某个 key', ['key']),
+      m('containsValue', 'Map → boolean', '是否包含某个 value', ['value']),
+      m('remove', 'Map → V', '删除某个 key', ['key']),
+      m('size', 'Map → int', '返回键值对数量'),
+      m('isEmpty', 'Map → boolean', '是否为空'),
+      m('clear', 'Map → void', '清空'),
+      m('keySet', 'Map → Set', '获取所有 key'),
+      m('values', 'Map → Collection', '获取所有 value'),
+      m('entrySet', 'Map → Set', '获取所有键值对')
+    ];
+
+    const set = [
+      m('add', 'Set → boolean', '添加元素', ['element']),
+      m('contains', 'Set → boolean', '是否包含某个元素', ['element']),
+      m('remove', 'Set → boolean', '删除元素', ['element']),
+      m('size', 'Set → int', '返回元素个数'),
+      m('isEmpty', 'Set → boolean', '是否为空'),
+      m('clear', 'Set → void', '清空集合')
+    ];
+
+    const deque = [
+      m('push', 'Deque → void', '压入栈顶（addFirst）', ['element']),
+      m('pop', 'Deque → E', '弹出栈顶（removeFirst）'),
+      m('peek', 'Deque → E', '查看栈顶但不弹出'),
+      m('offer', 'Deque → boolean', '加入队尾', ['element']),
+      m('poll', 'Deque → E', '弹出队头'),
+      m('add', 'Deque → boolean', '加入队尾', ['element']),
+      m('addFirst', 'Deque → void', '加入队头', ['element']),
+      m('addLast', 'Deque → void', '加入队尾', ['element']),
+      m('pollFirst', 'Deque → E', '弹出队头'),
+      m('pollLast', 'Deque → E', '弹出队尾'),
+      m('peekFirst', 'Deque → E', '查看队头'),
+      m('peekLast', 'Deque → E', '查看队尾'),
+      m('isEmpty', 'Deque → boolean', '是否为空'),
+      m('size', 'Deque → int', '返回元素个数')
+    ];
+
+    const queue = [
+      m('offer', 'Queue → boolean', '加入队尾', ['element']),
+      m('poll', 'Queue → E', '弹出队头'),
+      m('peek', 'Queue → E', '查看队头但不弹出'),
+      m('isEmpty', 'Queue → boolean', '是否为空'),
+      m('size', 'Queue → int', '返回元素个数')
+    ];
+
+    const stack = [
+      m('push', 'Stack → E', '压入栈顶', ['element']),
+      m('pop', 'Stack → E', '弹出栈顶'),
+      m('peek', 'Stack → E', '查看栈顶'),
+      m('isEmpty', 'Stack → boolean', '是否为空'),
+      m('size', 'Stack → int', '返回元素个数')
+    ];
+
+    const array = [
+      { name: 'length', kind: 'property', detail: '数组长度（属性）', doc: '数组的 length 是属性，不是方法，不需要加括号。例如 a.length。' }
+    ];
+
+    const object = [
+      m('toString', 'Object → String', '转成字符串'),
+      m('equals', 'Object → boolean', '判断是否相等', ['other']),
+      m('hashCode', 'Object → int', '返回哈希值'),
+      m('getClass', 'Object → Class', '获取运行时类型')
+    ];
+
+    const math = [
+      m('abs', 'Math → int/long/double', '取绝对值', ['value']),
+      m('max', 'Math → int/long/double', '取较大值', ['a', 'b']),
+      m('min', 'Math → int/long/double', '取较小值', ['a', 'b']),
+      m('sqrt', 'Math → double', '开平方', ['value']),
+      m('pow', 'Math → double', '计算 a 的 b 次方', ['a', 'b']),
+      m('floor', 'Math → double', '向下取整', ['value']),
+      m('ceil', 'Math → double', '向上取整', ['value']),
+      m('round', 'Math → long', '四舍五入', ['value']),
+      m('random', 'Math → double', '返回 [0, 1) 随机数')
+    ];
+
+    const arrays = [
+      m('sort', 'Arrays → void', '把数组按升序排序', ['array']),
+      m('toString', 'Arrays → String', '把数组转成可读字符串', ['array']),
+      m('fill', 'Arrays → void', '把数组全部填成某个值', ['array', 'value']),
+      m('binarySearch', 'Arrays → int', '在有序数组中二分查找', ['array', 'key']),
+      m('asList', 'Arrays → List', '把数据转成 List', ['values'])
+    ];
+
+    const printStream = [
+      m('print', 'PrintStream → void', '输出不换行', ['value']),
+      m('println', 'PrintStream → void', '输出并换行', ['value']),
+      m('println', 'PrintStream → void', '输出一个换行'),
+      m('printf', 'PrintStream → PrintStream', '格式化输出', ['format', 'args']),
+      m('flush', 'PrintStream → void', '刷新缓冲区')
+    ];
+
+    return {
+      Scanner: scanner,
+      String: str,
+      StringBuilder: stringBuilder,
+      List: list,
+      ArrayList: list,
+      Map: map,
+      HashMap: map,
+      Set: set,
+      HashSet: set,
+      Deque: deque,
+      ArrayDeque: deque,
+      LinkedList: deque,
+      Queue: queue,
+      Stack: stack,
+      Math: math,
+      Arrays: arrays,
+      PrintStream: printStream,
+      Object: object,
+      array
+    };
+  }
+
+  const JAVA_MEMBER_SPECS = createJavaMemberSpecs();
+
+  function inferJavaReceiverType(code, lineBefore, receiver) {
+    if (/(?:System\.)?(?:out|err)\s*\.\s*[A-Za-z_$]*$/.test(lineBefore)) return 'PrintStream';
+    if (receiver === 'Math' || receiver === 'Arrays') return receiver;
+
+    const escaped = receiver.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const decl = code.match(
+      new RegExp('\\b([A-Za-z_$][\\w$]*(?:\\s*<[^;=(){}]*?>)?(?:\\s*\\[\\s*\\])?)\\s+' + escaped + '\\b')
+    );
+    if (decl) {
+      const type = decl[1].replace(/<[^>]*>/g, '').replace(/\s+/g, '');
+      if (type && type !== 'var') return type;
+    }
+
+    const assign = code.match(new RegExp('\\b' + escaped + '\\s*=\\s*new\\s+([A-Za-z_$][\\w$]*)'));
+    if (assign) return assign[1];
+
+    if (receiver === 'out' || receiver === 'err') return 'PrintStream';
+    if (/^[A-Z]/.test(receiver)) return receiver;
+    return 'Object';
+  }
+
+  function getJavaMemberSpecs(type) {
+    if (!type) return JAVA_MEMBER_SPECS.Object;
+    if (type.endsWith('[]')) return JAVA_MEMBER_SPECS.array;
+    return JAVA_MEMBER_SPECS[type] || JAVA_MEMBER_SPECS.Object;
+  }
+
+  function replaceRangeInJava(model, position, monaco) {
+    const line = model.getLineContent(position.lineNumber);
+    const before = line.slice(0, position.column - 1);
+    const partial = before.match(/[A-Za-z_$][\w$]*$/);
+    const startColumn = partial ? position.column - partial[0].length : position.column;
+    return new monaco.Range(position.lineNumber, startColumn, position.lineNumber, position.column);
+  }
+
+  function toJavaCompletionItem(monaco, spec, range, index) {
+    const isProperty = spec.kind === 'property';
+    const params = spec.params || [];
+    let insertText;
+    let insertTextRules;
+
+    if (isProperty) {
+      insertText = spec.name;
+    } else if (params.length) {
+      insertText = `${spec.name}(${params.map((param, i) => '${' + (i + 1) + ':' + param + '}').join(', ')})`;
+      insertTextRules = monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet;
+    } else {
+      insertText = `${spec.name}()`;
+    }
+
+    const label = isProperty ? spec.name : `${spec.name}(${params.join(', ')})`;
+    return {
+      label,
+      kind: isProperty
+        ? monaco.languages.CompletionItemKind.Property
+        : monaco.languages.CompletionItemKind.Method,
+      detail: spec.detail || '',
+      documentation: spec.doc ? { value: spec.doc } : undefined,
+      filterText: spec.name,
+      insertText,
+      insertTextRules,
+      range,
+      sortText: String(index).padStart(3, '0')
+    };
+  }
+
+  function registerJavaCompletions(monaco) {
+    if (window.__javaCompletionsRegistered) return;
+    window.__javaCompletionsRegistered = true;
+
+    monaco.languages.registerCompletionItemProvider('java', {
+      triggerCharacters: ['.'],
+      provideCompletionItems(model, position) {
+        const line = model.getLineContent(position.lineNumber);
+        const before = line.slice(0, position.column - 1);
+        const match = before.match(/([A-Za-z_$][\w$]*)\s*\.\s*([A-Za-z_$][\w$]*)?$/);
+        if (!match) return { suggestions: [] };
+
+        const receiver = match[1];
+        const type = inferJavaReceiverType(model.getValue(), before, receiver);
+        const specs = getJavaMemberSpecs(type);
+        const range = replaceRangeInJava(model, position, monaco);
+
+        return {
+          suggestions: specs.map((spec, index) => toJavaCompletionItem(monaco, spec, range, index)),
+          incomplete: false
+        };
+      }
+    });
+  }
+
   async function setupEditor() {
     try {
       const monaco = await loadMonaco();
       monacoApi = monaco;
       defineMonacoTheme(monaco);
+      registerJavaCompletions(monaco);
 
       try {
         const ts = monaco.languages && monaco.languages.typescript;
@@ -1122,6 +1521,10 @@
     document.querySelectorAll('.statement-tabs .tab-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tab === 'desc');
     });
+    const visualTabBtn = document.getElementById('visual-tab-btn');
+    if (visualTabBtn) {
+      visualTabBtn.style.display = state.problem.visual ? '' : 'none';
+    }
 
     renderProblemList();
     renderProblemStatement();
@@ -1232,7 +1635,30 @@
       showToast('本地记录已清空');
     });
 
+    if (el.btnGlossary) {
+      el.btnGlossary.addEventListener('click', openGlossary);
+    }
+    if (el.btnCloseGlossary) {
+      el.btnCloseGlossary.addEventListener('click', closeGlossary);
+    }
+    if (el.glossaryModal) {
+      el.glossaryModal.addEventListener('click', (event) => {
+        if (event.target.closest('[data-glossary-close]')) {
+          closeGlossary();
+          return;
+        }
+        const termBtn = event.target.closest('.glossary-nav-item');
+        if (termBtn && termBtn.dataset.glossaryTerm) {
+          showGlossaryTerm(termBtn.dataset.glossaryTerm);
+        }
+      });
+    }
+
     document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        closeGlossary();
+        return;
+      }
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
         event.preventDefault();
         if (state.running) return;

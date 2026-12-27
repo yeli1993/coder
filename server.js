@@ -60,7 +60,8 @@ function toSummary(problem) {
     source: problem.source || '',
     timeLimit: problem.timeLimit || 3000,
     testCount: Array.isArray(problem.tests) ? problem.tests.length : 0,
-    exampleCount: Array.isArray(problem.examples) ? problem.examples.length : 0
+    exampleCount: Array.isArray(problem.examples) ? problem.examples.length : 0,
+    hasVisual: Boolean(problem.visual)
   };
 }
 

@@ -21,6 +21,7 @@
         本地判题服务运行中
       </div>
       <div class="topbar-actions">
+        <button id="btn-glossary" class="btn ghost small glossary-trigger" type="button" title="查看时间复杂度、空间复杂度等算法术语">📖 算法术语</button>
         <button id="btn-clear-progress" class="btn ghost small" type="button" title="清空本地保存的做题进度、代码和自测输入">清空进度</button>
       </div>
     </header>
@@ -54,6 +55,9 @@
           <div class="statement-tabs" role="tablist">
             <button class="tab-btn active" data-tab="desc" type="button">题目描述</button>
             <button class="tab-btn" data-tab="solution" type="button">题解</button>
+            <button class="tab-btn" data-tab="visual" id="visual-tab-btn" type="button" style="display:none">
+              <span class="tab-spark">✦</span> 图解
+            </button>
           </div>
           <div id="statement-body" class="statement-body">
             <div class="empty-state">正在加载题目…</div>
@@ -138,8 +142,27 @@
     </div>
   </div>
 
+  <div id="glossary-modal" class="glossary-modal hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+    <div class="glossary-backdrop" data-glossary-close></div>
+    <div class="glossary-dialog">
+      <div class="glossary-header">
+        <div>
+          <div class="glossary-eyebrow">Algorithms 101</div>
+          <h2 id="glossary-title">算法常见术语</h2>
+          <p>用大白话和代码例子，看懂时间复杂度、空间复杂度与常见算法思想。</p>
+        </div>
+        <button id="btn-close-glossary" class="glossary-close" type="button" aria-label="关闭术语菜单">✕</button>
+      </div>
+      <div class="glossary-body">
+        <nav class="glossary-nav" id="glossary-nav" aria-label="术语分类"></nav>
+        <div class="glossary-content" id="glossary-content"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
+  <script src="glossary.js"></script>
   <script src="vendor/monaco/vs/loader.js"></script>
   <script>
     window.__APP_BASE__ = (function () {

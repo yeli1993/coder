@@ -3,7 +3,10 @@
   "order": 13,
   "title": "智能文本压缩解码",
   "difficulty": "简单",
-  "tags": ["字符串", "条件判断"],
+  "tags": [
+    "字符串",
+    "条件判断"
+  ],
   "source": "编程专项训练手册 · 第一部分 / 2026年11月22日 / 第1题 / 100分",
   "timeLimit": 3000,
   "description": [
@@ -56,7 +59,7 @@
       "扫描结束即得到原始字符串；时间复杂度 O(压缩串长度 + 解压后长度)，空间复杂度 O(解压后长度)。"
     ],
     "code": {
-      "python": "import sys, ast, json\n\nraw = sys.stdin.read().strip()\nargs = ast.literal_eval('[' + raw + ']')\n\ns = args[0]\n\nresult = []\ni = 0\nn = len(s)\nwhile i < n:\n    if s[i] == '[' and i + 2 < n and s[i + 2] == ']' and s[i + 1].isdigit():\n        ch = s[i + 1]\n        i += 3\n    else:\n        ch = s[i]\n        i += 1\n\n    j = i\n    while j < n and s[j].isdigit():\n        j += 1\n    count = int(s[i:j])\n    i = j\n    result.append(ch * count)\n\nprint(json.dumps(''.join(result), ensure_ascii=False))\n"
+      "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        // 输入格式：\"a3b2c1\"（带双引号的压缩字符串）\n        Scanner sc = new Scanner(System.in).useDelimiter(\"\\\\A\");\n        String raw = sc.hasNext() ? sc.next().trim() : \"\";\n\n        // 去掉外层双引号，并还原输入中的转义字符（\\\" 和 \\\\）\n        String s = raw;\n        if (s.length() >= 2 && s.charAt(0) == '\"' && s.charAt(s.length() - 1) == '\"') {\n            s = s.substring(1, s.length() - 1);\n        }\n        StringBuilder unescaped = new StringBuilder();\n        for (int i = 0; i < s.length(); i++) {\n            char ch = s.charAt(i);\n            if (ch == '\\\\' && i + 1 < s.length()) {\n                char next = s.charAt(++i);\n                if (next == 'n') unescaped.append('\\n');\n                else if (next == 't') unescaped.append('\\t');\n                else unescaped.append(next);       // \\\" -> \"，\\\\ -> \\ 等\n            } else {\n                unescaped.append(ch);\n            }\n        }\n        s = unescaped.toString();\n\n        // 从左到右扫描每个“字符 + 重复次数”单元\n        StringBuilder result = new StringBuilder();\n        int n = s.length();\n        int i = 0;\n\n        while (i < n) {\n            char ch;\n            // 数字字符在压缩串中写作 [d] 形式\n            if (s.charAt(i) == '[' && i + 2 < n && s.charAt(i + 2) == ']'\n                    && Character.isDigit(s.charAt(i + 1))) {\n                ch = s.charAt(i + 1);\n                i += 3;\n            } else {\n                ch = s.charAt(i);\n                i += 1;\n            }\n\n            // 读取紧随其后的连续数字作为重复次数（可能多位）\n            int j = i;\n            while (j < n && Character.isDigit(s.charAt(j))) j++;\n            int count = Integer.parseInt(s.substring(i, j));\n            i = j;\n\n            // 把该字符重复 count 次追加到结果\n            for (int k = 0; k < count; k++) result.append(ch);\n        }\n\n        // 按示例格式输出：带双引号的字符串，内部转义 \\ 和 \"\n        StringBuilder out = new StringBuilder(\"\\\"\");\n        for (int k = 0; k < result.length(); k++) {\n            char ch = result.charAt(k);\n            if (ch == '\"' || ch == '\\\\') out.append('\\\\');\n            out.append(ch);\n        }\n        out.append(\"\\\"\");\n        System.out.println(out);\n    }\n}\n"
     }
   },
   "tests": [

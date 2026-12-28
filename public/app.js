@@ -614,25 +614,37 @@
 
   function createJavaMemberSpecs() {
     const m = (name, detail, doc, params = []) => ({ name, detail, doc, params });
+    const f = (name, detail, doc) => ({ name, kind: 'property', detail, doc });
 
     const scanner = [
       m('nextInt', 'Scanner → int', '读取下一个整数（int）'),
       m('nextLong', 'Scanner → long', '读取下一个长整数（long）'),
+      m('nextShort', 'Scanner → short', '读取下一个短整数（short）'),
+      m('nextByte', 'Scanner → byte', '读取下一个字节（byte）'),
       m('nextDouble', 'Scanner → double', '读取下一个浮点数（double）'),
       m('nextFloat', 'Scanner → float', '读取下一个浮点数（float）'),
       m('next', 'Scanner → String', '读取下一个字符串（遇到空白结束）'),
       m('nextLine', 'Scanner → String', '读取一整行字符串'),
       m('nextBoolean', 'Scanner → boolean', '读取下一个布尔值'),
+      m('nextBigInteger', 'Scanner → BigInteger', '读取下一个大整数'),
+      m('nextBigDecimal', 'Scanner → BigDecimal', '读取下一个大浮点数'),
       m('hasNext', 'Scanner → boolean', '是否还有下一个输入'),
       m('hasNextInt', 'Scanner → boolean', '下一个输入是否是整数'),
       m('hasNextLong', 'Scanner → boolean', '下一个输入是否是长整数'),
       m('hasNextDouble', 'Scanner → boolean', '下一个输入是否是浮点数'),
       m('hasNextLine', 'Scanner → boolean', '是否还有下一行'),
+      m('hasNextBoolean', 'Scanner → boolean', '下一个输入是否是布尔值'),
       m('useDelimiter', 'Scanner → Scanner', '设置分隔符', ['pattern']),
+      m('skip', 'Scanner → Scanner', '跳过匹配的输入', ['pattern']),
       m('close', 'Scanner → void', '关闭 Scanner')
     ];
 
     const str = [
+      m('valueOf', 'String → String', '把参数转成字符串（静态）', ['value']),
+      m('valueOf', 'String → String', '把整数转成字符串（静态）', ['intValue']),
+      m('valueOf', 'String → String', '把字符数组转成字符串（静态）', ['charArray']),
+      m('format', 'String → String', '按格式串生成字符串（静态）', ['format', 'args']),
+      m('join', 'String → String', '用分隔符拼接多个元素（静态）', ['delimiter', 'elements']),
       m('length', 'String → int', '返回字符串长度'),
       m('charAt', 'String → char', '取指定下标处的字符', ['index']),
       m('substring', 'String → String', '从 begin 截取到末尾', ['begin']),
@@ -640,30 +652,78 @@
       m('equals', 'String → boolean', '判断两个字符串内容是否相等', ['other']),
       m('equalsIgnoreCase', 'String → boolean', '忽略大小写比较是否相等', ['other']),
       m('indexOf', 'String → int', '查找子串第一次出现的下标', ['target']),
+      m('indexOf', 'String → int', '从 fromIndex 开始查找子串下标', ['target', 'fromIndex']),
       m('lastIndexOf', 'String → int', '查找子串最后一次出现的下标', ['target']),
       m('contains', 'String → boolean', '是否包含某个子串', ['target']),
       m('startsWith', 'String → boolean', '是否以某个前缀开头', ['prefix']),
       m('endsWith', 'String → boolean', '是否以某个后缀结尾', ['suffix']),
       m('isEmpty', 'String → boolean', '字符串是否为空（长度为 0）'),
+      m('isBlank', 'String → boolean', '字符串是否只包含空白字符'),
       m('trim', 'String → String', '去掉首尾空白'),
+      m('strip', 'String → String', '去掉首尾空白（支持 Unicode）'),
       m('toLowerCase', 'String → String', '转成小写'),
       m('toUpperCase', 'String → String', '转成大写'),
       m('toCharArray', 'String → char[]', '转成字符数组'),
       m('split', 'String → String[]', '按正则切分字符串', ['regex']),
+      m('split', 'String → String[]', '按正则切分并限制份数', ['regex', 'limit']),
       m('replace', 'String → String', '替换子串', ['target', 'replacement']),
+      m('replaceAll', 'String → String', '按正则替换所有匹配', ['regex', 'replacement']),
+      m('replaceFirst', 'String → String', '按正则替换第一个匹配', ['regex', 'replacement']),
+      m('matches', 'String → boolean', '整个字符串是否匹配正则', ['regex']),
       m('compareTo', 'String → int', '按字典序比较', ['other']),
-      m('concat', 'String → String', '拼接字符串', ['other'])
+      m('compareToIgnoreCase', 'String → int', '忽略大小写按字典序比较', ['other']),
+      m('concat', 'String → String', '拼接字符串', ['other']),
+      m('repeat', 'String → String', '重复 n 次得到新字符串', ['count']),
+      m('codePointAt', 'String → int', '返回下标处的 Unicode 码点', ['index']),
+      m('getBytes', 'String → byte[]', '转成字节数组'),
+      m('intern', 'String → String', '返回常量池中的字符串'),
+      m('hashCode', 'String → int', '返回哈希值')
     ];
 
     const stringBuilder = [
-      m('append', 'StringBuilder → StringBuilder', '在末尾追加内容', ['value']),
+      m('append', 'StringBuilder → StringBuilder', '在末尾追加字符串', ['str']),
+      m('append', 'StringBuilder → StringBuilder', '在末尾追加整数', ['intValue']),
+      m('append', 'StringBuilder → StringBuilder', '在末尾追加字符', ['charValue']),
+      m('append', 'StringBuilder → StringBuilder', '在末尾追加长整数', ['longValue']),
+      m('append', 'StringBuilder → StringBuilder', '在末尾追加对象', ['obj']),
+      m('append', 'StringBuilder → StringBuilder', '在末尾追加字符数组', ['charArray']),
+      m('append', 'StringBuilder → StringBuilder', '在末尾追加布尔值', ['booleanValue']),
+      m('append', 'StringBuilder → StringBuilder', '在末尾追加双精度数', ['doubleValue']),
       m('toString', 'StringBuilder → String', '转成 String'),
       m('reverse', 'StringBuilder → StringBuilder', '反转字符串'),
       m('length', 'StringBuilder → int', '返回长度'),
       m('charAt', 'StringBuilder → char', '取指定下标字符', ['index']),
+      m('setCharAt', 'StringBuilder → void', '修改指定下标字符', ['index', 'ch']),
       m('setLength', 'StringBuilder → void', '修改长度', ['newLength']),
       m('delete', 'StringBuilder → StringBuilder', '删除 [start, end) 区间', ['start', 'end']),
-      m('insert', 'StringBuilder → StringBuilder', '在指定位置插入内容', ['index', 'value'])
+      m('deleteCharAt', 'StringBuilder → StringBuilder', '删除指定下标字符', ['index']),
+      m('insert', 'StringBuilder → StringBuilder', '在指定位置插入内容', ['index', 'value']),
+      m('replace', 'StringBuilder → StringBuilder', '替换 [start, end) 区间', ['start', 'end', 'str']),
+      m('substring', 'StringBuilder → String', '截取子串', ['begin']),
+      m('substring', 'StringBuilder → String', '截取 [begin, end)', ['begin', 'end']),
+      m('indexOf', 'StringBuilder → int', '查找子串下标', ['str']),
+      m('lastIndexOf', 'StringBuilder → int', '查找子串最后出现的下标', ['str']),
+      m('capacity', 'StringBuilder → int', '返回当前容量'),
+      m('ensureCapacity', 'StringBuilder → void', '确保容量至少为最小值', ['minimumCapacity']),
+      m('appendCodePoint', 'StringBuilder → StringBuilder', '追加 Unicode 码点', ['codePoint'])
+    ];
+
+    const collection = [
+      m('add', 'Collection → boolean', '添加元素', ['element']),
+      m('remove', 'Collection → boolean', '删除元素', ['element']),
+      m('contains', 'Collection → boolean', '是否包含某个元素', ['element']),
+      m('size', 'Collection → int', '返回元素个数'),
+      m('isEmpty', 'Collection → boolean', '是否为空'),
+      m('clear', 'Collection → void', '清空'),
+      m('addAll', 'Collection → boolean', '添加另一个集合的全部元素', ['collection']),
+      m('removeAll', 'Collection → boolean', '删除与另一个集合相同的元素', ['collection']),
+      m('retainAll', 'Collection → boolean', '只保留与另一个集合相同的元素', ['collection']),
+      m('containsAll', 'Collection → boolean', '是否包含另一个集合的全部元素', ['collection']),
+      m('removeIf', 'Collection → boolean', '删除满足条件的元素', ['filter']),
+      m('toArray', 'Collection → Object[]', '转换成数组'),
+      m('iterator', 'Collection → Iterator', '获取迭代器'),
+      m('forEach', 'Collection → void', '遍历每个元素', ['action']),
+      m('stream', 'Collection → Stream', '转换成流')
     ];
 
     const list = [
@@ -672,37 +732,72 @@
       m('get', 'List → E', '获取下标 index 处的元素', ['index']),
       m('set', 'List → E', '修改下标 index 处的元素', ['index', 'element']),
       m('remove', 'List → E', '删除下标 index 处的元素', ['index']),
+      m('remove', 'List → boolean', '删除指定元素', ['element']),
       m('size', 'List → int', '返回元素个数'),
       m('isEmpty', 'List → boolean', '列表是否为空'),
       m('contains', 'List → boolean', '是否包含某个元素', ['element']),
       m('indexOf', 'List → int', '查找元素第一次出现的下标', ['element']),
+      m('lastIndexOf', 'List → int', '查找元素最后一次出现的下标', ['element']),
       m('clear', 'List → void', '清空列表'),
       m('sort', 'List → void', '按比较器排序', ['comparator']),
-      m('toArray', 'List → Object[]', '转换成数组')
+      m('subList', 'List → List', '截取子列表 [fromIndex, toIndex)', ['fromIndex', 'toIndex']),
+      m('addAll', 'List → boolean', '在末尾添加另一个集合的全部元素', ['collection']),
+      m('addAll', 'List → boolean', '从 index 开始插入另一个集合', ['index', 'collection']),
+      m('removeIf', 'List → boolean', '删除满足条件的元素', ['filter']),
+      m('removeAll', 'List → boolean', '删除与另一个集合相同的元素', ['collection']),
+      m('retainAll', 'List → boolean', '只保留与另一个集合相同的元素', ['collection']),
+      m('containsAll', 'List → boolean', '是否包含另一个集合的全部元素', ['collection']),
+      m('replaceAll', 'List → void', '对每个元素应用替换函数', ['operator']),
+      m('toArray', 'List → Object[]', '转换成数组'),
+      m('toArray', 'List → T[]', '转换成指定类型的数组', ['array']),
+      m('iterator', 'List → Iterator', '获取迭代器'),
+      m('listIterator', 'List → ListIterator', '获取列表迭代器'),
+      m('forEach', 'List → void', '遍历每个元素', ['action']),
+      m('stream', 'List → Stream', '转换成流'),
+      m('parallelStream', 'List → Stream', '转换成并行流')
     ];
 
     const map = [
       m('put', 'Map → V', '存入键值对 key → value', ['key', 'value']),
       m('get', 'Map → V', '根据 key 取值', ['key']),
       m('getOrDefault', 'Map → V', '取不到时返回默认值', ['key', 'defaultValue']),
+      m('putIfAbsent', 'Map → V', 'key 不存在时才存入', ['key', 'value']),
+      m('computeIfAbsent', 'Map → V', 'key 不存在时计算并存入', ['key', 'mappingFunction']),
+      m('computeIfPresent', 'Map → V', 'key 存在时重新计算', ['key', 'remappingFunction']),
+      m('compute', 'Map → V', '根据 key 和旧值计算新值', ['key', 'remappingFunction']),
+      m('merge', 'Map → V', '合并键值对', ['key', 'value', 'remappingFunction']),
       m('containsKey', 'Map → boolean', '是否包含某个 key', ['key']),
       m('containsValue', 'Map → boolean', '是否包含某个 value', ['value']),
       m('remove', 'Map → V', '删除某个 key', ['key']),
+      m('remove', 'Map → boolean', 'key 与 value 都匹配时删除', ['key', 'value']),
+      m('replace', 'Map → V', 'key 存在时替换值', ['key', 'value']),
       m('size', 'Map → int', '返回键值对数量'),
       m('isEmpty', 'Map → boolean', '是否为空'),
       m('clear', 'Map → void', '清空'),
       m('keySet', 'Map → Set', '获取所有 key'),
       m('values', 'Map → Collection', '获取所有 value'),
-      m('entrySet', 'Map → Set', '获取所有键值对')
+      m('entrySet', 'Map → Set', '获取所有键值对'),
+      m('forEach', 'Map → void', '遍历每个键值对', ['action']),
+      m('putAll', 'Map → void', '放入另一个 Map 的全部键值对', ['map']),
+      m('equals', 'Map → boolean', '判断两个 Map 是否相等', ['other']),
+      m('hashCode', 'Map → int', '返回哈希值')
     ];
 
     const set = [
       m('add', 'Set → boolean', '添加元素', ['element']),
+      m('addAll', 'Set → boolean', '添加另一个集合的全部元素', ['collection']),
       m('contains', 'Set → boolean', '是否包含某个元素', ['element']),
+      m('containsAll', 'Set → boolean', '是否包含另一个集合的全部元素', ['collection']),
       m('remove', 'Set → boolean', '删除元素', ['element']),
+      m('removeAll', 'Set → boolean', '删除与另一个集合相同的元素', ['collection']),
+      m('retainAll', 'Set → boolean', '只保留与另一个集合相同的元素', ['collection']),
       m('size', 'Set → int', '返回元素个数'),
       m('isEmpty', 'Set → boolean', '是否为空'),
-      m('clear', 'Set → void', '清空集合')
+      m('clear', 'Set → void', '清空集合'),
+      m('iterator', 'Set → Iterator', '获取迭代器'),
+      m('forEach', 'Set → void', '遍历每个元素', ['action']),
+      m('toArray', 'Set → Object[]', '转换成数组'),
+      m('stream', 'Set → Stream', '转换成流')
     ];
 
     const deque = [
@@ -714,32 +809,60 @@
       m('add', 'Deque → boolean', '加入队尾', ['element']),
       m('addFirst', 'Deque → void', '加入队头', ['element']),
       m('addLast', 'Deque → void', '加入队尾', ['element']),
+      m('offerFirst', 'Deque → boolean', '加入队头', ['element']),
+      m('offerLast', 'Deque → boolean', '加入队尾', ['element']),
+      m('removeFirst', 'Deque → E', '删除并返回队头'),
+      m('removeLast', 'Deque → E', '删除并返回队尾'),
       m('pollFirst', 'Deque → E', '弹出队头'),
       m('pollLast', 'Deque → E', '弹出队尾'),
       m('peekFirst', 'Deque → E', '查看队头'),
       m('peekLast', 'Deque → E', '查看队尾'),
+      m('getFirst', 'Deque → E', '查看队头（为空抛异常）'),
+      m('getLast', 'Deque → E', '查看队尾（为空抛异常）'),
+      m('remove', 'Deque → E', '删除并返回队头'),
+      m('element', 'Deque → E', '查看队头（为空抛异常）'),
+      m('contains', 'Deque → boolean', '是否包含某个元素', ['element']),
       m('isEmpty', 'Deque → boolean', '是否为空'),
-      m('size', 'Deque → int', '返回元素个数')
+      m('size', 'Deque → int', '返回元素个数'),
+      m('clear', 'Deque → void', '清空'),
+      m('iterator', 'Deque → Iterator', '获取迭代器'),
+      m('descendingIterator', 'Deque → Iterator', '获取逆序迭代器')
     ];
 
     const queue = [
       m('offer', 'Queue → boolean', '加入队尾', ['element']),
       m('poll', 'Queue → E', '弹出队头'),
       m('peek', 'Queue → E', '查看队头但不弹出'),
+      m('add', 'Queue → boolean', '加入队尾', ['element']),
+      m('remove', 'Queue → E', '删除并返回队头'),
+      m('element', 'Queue → E', '查看队头（为空抛异常）'),
       m('isEmpty', 'Queue → boolean', '是否为空'),
-      m('size', 'Queue → int', '返回元素个数')
+      m('size', 'Queue → int', '返回元素个数'),
+      m('clear', 'Queue → void', '清空'),
+      m('contains', 'Queue → boolean', '是否包含某个元素', ['element']),
+      m('iterator', 'Queue → Iterator', '获取迭代器')
     ];
+
+    const priorityQueue = queue.concat([
+      m('comparator', 'PriorityQueue → Comparator', '返回当前使用的比较器')
+    ]);
 
     const stack = [
       m('push', 'Stack → E', '压入栈顶', ['element']),
       m('pop', 'Stack → E', '弹出栈顶'),
       m('peek', 'Stack → E', '查看栈顶'),
+      m('empty', 'Stack → boolean', '栈是否为空'),
+      m('search', 'Stack → int', '从栈顶往下查找元素位置（1 开始）', ['element']),
       m('isEmpty', 'Stack → boolean', '是否为空'),
-      m('size', 'Stack → int', '返回元素个数')
+      m('size', 'Stack → int', '返回元素个数'),
+      m('contains', 'Stack → boolean', '是否包含某个元素', ['element']),
+      m('clear', 'Stack → void', '清空'),
+      m('get', 'Stack → E', '获取下标处的元素', ['index']),
+      m('set', 'Stack → E', '修改下标处的元素', ['index', 'element'])
     ];
 
     const array = [
-      { name: 'length', kind: 'property', detail: '数组长度（属性）', doc: '数组的 length 是属性，不是方法，不需要加括号。例如 a.length。' }
+      f('length', '数组长度（属性）', '数组的 length 是属性，不是方法，不需要加括号。例如 a.length。')
     ];
 
     const object = [
@@ -750,23 +873,82 @@
     ];
 
     const math = [
+      f('PI', 'Math → double', '圆周率 π ≈ 3.141592653589793'),
+      f('E', 'Math → double', '自然常数 e ≈ 2.718281828459045'),
       m('abs', 'Math → int/long/double', '取绝对值', ['value']),
       m('max', 'Math → int/long/double', '取较大值', ['a', 'b']),
       m('min', 'Math → int/long/double', '取较小值', ['a', 'b']),
+      m('floorDiv', 'Math → int/long', '向下取整的整数除法', ['x', 'y']),
+      m('floorMod', 'Math → int/long', '向下取整的取模（结果非负）', ['x', 'y']),
       m('sqrt', 'Math → double', '开平方', ['value']),
+      m('cbrt', 'Math → double', '开立方', ['value']),
       m('pow', 'Math → double', '计算 a 的 b 次方', ['a', 'b']),
+      m('exp', 'Math → double', '计算 e 的 x 次方', ['x']),
+      m('log', 'Math → double', '自然对数 ln(x)', ['x']),
+      m('log10', 'Math → double', '以 10 为底的对数', ['x']),
       m('floor', 'Math → double', '向下取整', ['value']),
       m('ceil', 'Math → double', '向上取整', ['value']),
       m('round', 'Math → long', '四舍五入', ['value']),
+      m('sin', 'Math → double', '正弦', ['angle']),
+      m('cos', 'Math → double', '余弦', ['angle']),
+      m('tan', 'Math → double', '正切', ['angle']),
+      m('atan2', 'Math → double', '计算 atan(y / x)', ['y', 'x']),
+      m('hypot', 'Math → double', '计算 √(x² + y²)', ['x', 'y']),
+      m('signum', 'Math → int/double', '符号函数（-1 / 0 / 1）', ['value']),
+      m('addExact', 'Math → int/long', '加法并检查溢出', ['x', 'y']),
+      m('subtractExact', 'Math → int/long', '减法并检查溢出', ['x', 'y']),
+      m('multiplyExact', 'Math → int/long', '乘法并检查溢出', ['x', 'y']),
+      m('toIntExact', 'Math → int', 'long 转 int 并检查溢出', ['value']),
       m('random', 'Math → double', '返回 [0, 1) 随机数')
     ];
 
     const arrays = [
       m('sort', 'Arrays → void', '把数组按升序排序', ['array']),
+      m('sort', 'Arrays → void', '对 [fromIndex, toIndex) 区间排序', ['array', 'fromIndex', 'toIndex']),
+      m('sort', 'Arrays → void', '按比较器排序', ['array', 'comparator']),
       m('toString', 'Arrays → String', '把数组转成可读字符串', ['array']),
+      m('deepToString', 'Arrays → String', '把二维/嵌套数组转成字符串', ['array']),
+      m('equals', 'Arrays → boolean', '判断两个数组内容是否相等', ['a', 'b']),
+      m('deepEquals', 'Arrays → boolean', '判断两个嵌套数组是否相等', ['a', 'b']),
       m('fill', 'Arrays → void', '把数组全部填成某个值', ['array', 'value']),
+      m('fill', 'Arrays → void', '把 [fromIndex, toIndex) 填成某个值', ['array', 'fromIndex', 'toIndex', 'value']),
+      m('copyOf', 'Arrays → T[]', '复制数组并指定新长度', ['array', 'newLength']),
+      m('copyOfRange', 'Arrays → T[]', '复制 [from, to) 区间', ['array', 'from', 'to']),
       m('binarySearch', 'Arrays → int', '在有序数组中二分查找', ['array', 'key']),
-      m('asList', 'Arrays → List', '把数据转成 List', ['values'])
+      m('binarySearch', 'Arrays → int', '在有序数组的区间内二分查找', ['array', 'fromIndex', 'toIndex', 'key']),
+      m('asList', 'Arrays → List', '把数据转成 List', ['values']),
+      m('hashCode', 'Arrays → int', '计算数组的哈希值', ['array']),
+      m('stream', 'Arrays → Stream', '把数组转成流', ['array']),
+      m('compare', 'Arrays → int', '按字典序比较两个数组', ['a', 'b']),
+      m('mismatch', 'Arrays → int', '返回两个数组第一个不同的下标', ['a', 'b'])
+    ];
+
+    const collections = [
+      m('sort', 'Collections → void', '把列表按升序排序', ['list']),
+      m('sort', 'Collections → void', '把列表按比较器排序', ['list', 'comparator']),
+      m('reverse', 'Collections → void', '反转列表', ['list']),
+      m('shuffle', 'Collections → void', '随机打乱列表', ['list']),
+      m('swap', 'Collections → void', '交换列表中的两个元素', ['list', 'i', 'j']),
+      m('min', 'Collections → E', '返回集合中的最小值', ['collection']),
+      m('min', 'Collections → E', '按比较器返回最小值', ['collection', 'comparator']),
+      m('max', 'Collections → E', '返回集合中的最大值', ['collection']),
+      m('max', 'Collections → E', '按比较器返回最大值', ['collection', 'comparator']),
+      m('frequency', 'Collections → int', '统计元素出现的次数', ['collection', 'element']),
+      m('binarySearch', 'Collections → int', '在有序列表中二分查找', ['list', 'key']),
+      m('binarySearch', 'Collections → int', '按比较器二分查找', ['list', 'key', 'comparator']),
+      m('emptyList', 'Collections → List', '返回空列表（静态）'),
+      m('singletonList', 'Collections → List', '返回只含一个元素的列表（静态）', ['element']),
+      m('nCopies', 'Collections → List', '返回 n 个相同元素的列表（静态）', ['n', 'element']),
+      m('fill', 'Collections → void', '用指定值填充列表', ['list', 'element']),
+      m('rotate', 'Collections → void', '循环移动列表元素', ['list', 'distance']),
+      m('disjoint', 'Collections → boolean', '两个集合是否没有公共元素', ['list1', 'list2']),
+      m('unmodifiableList', 'Collections → List', '返回不可修改的列表', ['list']),
+      m('unmodifiableMap', 'Collections → Map', '返回不可修改的 Map', ['map']),
+      m('unmodifiableSet', 'Collections → Set', '返回不可修改的 Set', ['set']),
+      m('addAll', 'Collections → boolean', '把多个元素加入集合', ['collection', 'elements']),
+      m('copy', 'Collections → void', '把 src 复制到 dest', ['dest', 'src']),
+      m('replaceAll', 'Collections → boolean', '把列表中所有 oldVal 替换为 newVal', ['list', 'oldVal', 'newVal']),
+      m('reverseOrder', 'Collections → Comparator', '返回逆序比较器（静态）')
     ];
 
     const printStream = [
@@ -774,33 +956,398 @@
       m('println', 'PrintStream → void', '输出并换行', ['value']),
       m('println', 'PrintStream → void', '输出一个换行'),
       m('printf', 'PrintStream → PrintStream', '格式化输出', ['format', 'args']),
-      m('flush', 'PrintStream → void', '刷新缓冲区')
+      m('format', 'PrintStream → PrintStream', '格式化输出', ['format', 'args']),
+      m('flush', 'PrintStream → void', '刷新缓冲区'),
+      m('write', 'PrintStream → void', '写入字节', ['b']),
+      m('append', 'PrintStream → PrintStream', '追加字符', ['c']),
+      m('checkError', 'PrintStream → boolean', '检查是否发生错误'),
+      m('close', 'PrintStream → void', '关闭流')
     ];
+
+    const system = [
+      f('out', 'System → PrintStream', '标准输出流，例如 System.out.println(...)'),
+      f('err', 'System → PrintStream', '标准错误输出流'),
+      f('in', 'System → InputStream', '标准输入流，用于 new Scanner(System.in)'),
+      m('currentTimeMillis', 'System → long', '当前时间的毫秒时间戳（静态）'),
+      m('nanoTime', 'System → long', '纳秒级计时（静态）'),
+      m('arraycopy', 'System → void', '复制数组的一段（静态）', ['src', 'srcPos', 'dest', 'destPos', 'length']),
+      m('exit', 'System → void', '退出程序（静态）', ['status']),
+      m('getenv', 'System → String', '读取环境变量（静态）', ['name']),
+      m('getProperty', 'System → String', '读取系统属性（静态）', ['key']),
+      m('lineSeparator', 'System → String', '返回系统换行符（静态）'),
+      m('identityHashCode', 'System → int', '返回对象的身份哈希值（静态）', ['obj'])
+    ];
+
+    const objects = [
+      m('equals', 'Objects → boolean', '安全地比较两个对象（静态）', ['a', 'b']),
+      m('deepEquals', 'Objects → boolean', '深度比较两个对象（静态）', ['a', 'b']),
+      m('hashCode', 'Objects → int', '计算对象哈希值（静态）', ['obj']),
+      m('hash', 'Objects → int', '计算多个值的组合哈希（静态）', ['values']),
+      m('toString', 'Objects → String', '安全地转成字符串（静态）', ['obj']),
+      m('toString', 'Objects → String', '为空时返回默认值（静态）', ['obj', 'nullDefault']),
+      m('isNull', 'Objects → boolean', '是否为 null（静态）', ['obj']),
+      m('nonNull', 'Objects → boolean', '是否不为 null（静态）', ['obj']),
+      m('requireNonNull', 'Objects → T', '为 null 时抛出异常（静态）', ['obj']),
+      m('requireNonNull', 'Objects → T', '为 null 时抛出带消息的异常（静态）', ['obj', 'message']),
+      m('requireNonNullElse', 'Objects → T', '为 null 时返回默认值（静态）', ['obj', 'defaultObj']),
+      m('compare', 'Objects → int', '按比较器比较两个对象（静态）', ['a', 'b', 'comparator'])
+    ];
+
+    const optional = [
+      m('empty', 'Optional → Optional', '返回空 Optional（静态）'),
+      m('of', 'Optional → Optional', '包装非空值（静态）', ['value']),
+      m('ofNullable', 'Optional → Optional', '包装可能为空的值（静态）', ['value']),
+      m('get', 'Optional → T', '取出值（为空会抛异常）'),
+      m('isPresent', 'Optional → boolean', '是否包含值'),
+      m('isEmpty', 'Optional → boolean', '是否为空'),
+      m('ifPresent', 'Optional → void', '有值时执行动作', ['action']),
+      m('ifPresentOrElse', 'Optional → void', '有值/无值分别执行', ['action', 'emptyAction']),
+      m('orElse', 'Optional → T', '为空时返回默认值', ['other']),
+      m('orElseGet', 'Optional → T', '为空时调用函数生成默认值', ['supplier']),
+      m('orElseThrow', 'Optional → T', '为空时抛出异常'),
+      m('map', 'Optional → Optional', '对值做映射', ['mapper']),
+      m('flatMap', 'Optional → Optional', '对值做映射并展平', ['mapper']),
+      m('filter', 'Optional → Optional', '按条件过滤', ['predicate']),
+      m('stream', 'Optional → Stream', '转换成流')
+    ];
+
+    const comparator = [
+      m('naturalOrder', 'Comparator → Comparator', '自然顺序比较器（静态）'),
+      m('reverseOrder', 'Comparator → Comparator', '逆序比较器（静态）'),
+      m('comparing', 'Comparator → Comparator', '按提取的键比较（静态）', ['keyExtractor']),
+      m('comparingInt', 'Comparator → Comparator', '按提取的 int 键比较（静态）', ['keyExtractor']),
+      m('comparingLong', 'Comparator → Comparator', '按提取的 long 键比较（静态）', ['keyExtractor']),
+      m('comparingDouble', 'Comparator → Comparator', '按提取的 double 键比较（静态）', ['keyExtractor']),
+      m('reversed', 'Comparator → Comparator', '返回逆序比较器'),
+      m('thenComparing', 'Comparator → Comparator', '次级比较器', ['other']),
+      m('thenComparingInt', 'Comparator → Comparator', '次级 int 键比较器', ['keyExtractor']),
+      m('thenComparingLong', 'Comparator → Comparator', '次级 long 键比较器', ['keyExtractor']),
+      m('thenComparingDouble', 'Comparator → Comparator', '次级 double 键比较器', ['keyExtractor']),
+      m('nullsFirst', 'Comparator → Comparator', 'null 排在前面（静态）', ['comparator']),
+      m('nullsLast', 'Comparator → Comparator', 'null 排在后面（静态）', ['comparator']),
+      m('compare', 'Comparator → int', '比较两个元素', ['a', 'b'])
+    ];
+
+    const bigInteger = [
+      f('ZERO', 'BigInteger → BigInteger', '常量 0'),
+      f('ONE', 'BigInteger → BigInteger', '常量 1'),
+      f('TEN', 'BigInteger → BigInteger', '常量 10'),
+      m('valueOf', 'BigInteger → BigInteger', '把 long 转成 BigInteger（静态）', ['value']),
+      m('add', 'BigInteger → BigInteger', '加法', ['val']),
+      m('subtract', 'BigInteger → BigInteger', '减法', ['val']),
+      m('multiply', 'BigInteger → BigInteger', '乘法', ['val']),
+      m('divide', 'BigInteger → BigInteger', '整除', ['val']),
+      m('remainder', 'BigInteger → BigInteger', '取余', ['val']),
+      m('mod', 'BigInteger → BigInteger', '取模（结果非负）', ['m']),
+      m('modPow', 'BigInteger → BigInteger', '模幂运算', ['exponent', 'm']),
+      m('modInverse', 'BigInteger → BigInteger', '模逆元', ['m']),
+      m('gcd', 'BigInteger → BigInteger', '最大公约数', ['val']),
+      m('pow', 'BigInteger → BigInteger', '幂运算', ['exponent']),
+      m('abs', 'BigInteger → BigInteger', '绝对值'),
+      m('negate', 'BigInteger → BigInteger', '取相反数'),
+      m('signum', 'BigInteger → int', '符号函数'),
+      m('compareTo', 'BigInteger → int', '比较大小', ['val']),
+      m('equals', 'BigInteger → boolean', '判断是否相等', ['x']),
+      m('min', 'BigInteger → BigInteger', '较小值', ['val']),
+      m('max', 'BigInteger → BigInteger', '较大值', ['val']),
+      m('toString', 'BigInteger → String', '转成十进制字符串'),
+      m('toString', 'BigInteger → String', '按指定进制转成字符串', ['radix']),
+      m('intValue', 'BigInteger → int', '转成 int'),
+      m('longValue', 'BigInteger → long', '转成 long'),
+      m('doubleValue', 'BigInteger → double', '转成 double'),
+      m('bitLength', 'BigInteger → int', '二进制位数'),
+      m('bitCount', 'BigInteger → int', '二进制中 1 的个数'),
+      m('testBit', 'BigInteger → boolean', '测试第 n 位是否为 1', ['n']),
+      m('setBit', 'BigInteger → BigInteger', '设置第 n 位为 1', ['n']),
+      m('clearBit', 'BigInteger → BigInteger', '清除第 n 位', ['n']),
+      m('isProbablePrime', 'BigInteger → boolean', '是否可能是质数', ['certainty']),
+      m('nextProbablePrime', 'BigInteger → BigInteger', '下一个可能的质数')
+    ];
+
+    const bigDecimal = [
+      f('ZERO', 'BigDecimal → BigDecimal', '常量 0'),
+      f('ONE', 'BigDecimal → BigDecimal', '常量 1'),
+      f('TEN', 'BigDecimal → BigDecimal', '常量 10'),
+      m('valueOf', 'BigDecimal → BigDecimal', '把 double/long 转成 BigDecimal（静态）', ['value']),
+      m('add', 'BigDecimal → BigDecimal', '加法', ['augend']),
+      m('subtract', 'BigDecimal → BigDecimal', '减法', ['subtrahend']),
+      m('multiply', 'BigDecimal → BigDecimal', '乘法', ['multiplicand']),
+      m('divide', 'BigDecimal → BigDecimal', '除法', ['divisor']),
+      m('divide', 'BigDecimal → BigDecimal', '除法并指定小数位和舍入模式', ['divisor', 'scale', 'roundingMode']),
+      m('remainder', 'BigDecimal → BigDecimal', '取余', ['divisor']),
+      m('setScale', 'BigDecimal → BigDecimal', '设置小数位数', ['newScale']),
+      m('setScale', 'BigDecimal → BigDecimal', '设置小数位数和舍入模式', ['newScale', 'roundingMode']),
+      m('compareTo', 'BigDecimal → int', '比较大小', ['val']),
+      m('toPlainString', 'BigDecimal → String', '转成不带科学计数法的字符串'),
+      m('toBigInteger', 'BigDecimal → BigInteger', '转成 BigInteger'),
+      m('stripTrailingZeros', 'BigDecimal → BigDecimal', '去掉末尾的 0'),
+      m('abs', 'BigDecimal → BigDecimal', '绝对值'),
+      m('negate', 'BigDecimal → BigDecimal', '取相反数'),
+      m('pow', 'BigDecimal → BigDecimal', '幂运算', ['n']),
+      m('scale', 'BigDecimal → int', '小数位数'),
+      m('precision', 'BigDecimal → int', '有效数字位数'),
+      m('intValue', 'BigDecimal → int', '转成 int'),
+      m('longValue', 'BigDecimal → long', '转成 long'),
+      m('doubleValue', 'BigDecimal → double', '转成 double')
+    ];
+
+    const integer = [
+      f('MAX_VALUE', 'Integer → int', 'int 的最大值 2147483647'),
+      f('MIN_VALUE', 'Integer → int', 'int 的最小值 -2147483648'),
+      f('SIZE', 'Integer → int', 'int 的二进制位数 32'),
+      f('BYTES', 'Integer → int', 'int 的字节数 4'),
+      m('parseInt', 'Integer → int', '把字符串解析成 int（静态）', ['s']),
+      m('parseInt', 'Integer → int', '按指定进制把字符串解析成 int（静态）', ['s', 'radix']),
+      m('valueOf', 'Integer → Integer', '把字符串转成 Integer（静态）', ['s']),
+      m('valueOf', 'Integer → Integer', '把字符串按进制转成 Integer（静态）', ['s', 'radix']),
+      m('valueOf', 'Integer → Integer', '把 int 转成 Integer（静态）', ['i']),
+      m('toString', 'Integer → String', '把 int 转成字符串（静态）', ['i']),
+      m('toString', 'Integer → String', '按指定进制转成字符串（静态）', ['i', 'radix']),
+      m('toBinaryString', 'Integer → String', '转成二进制字符串（静态）', ['i']),
+      m('toHexString', 'Integer → String', '转成十六进制字符串（静态）', ['i']),
+      m('toOctalString', 'Integer → String', '转成八进制字符串（静态）', ['i']),
+      m('compare', 'Integer → int', '比较两个 int（静态）', ['x', 'y']),
+      m('max', 'Integer → int', '较大值（静态）', ['a', 'b']),
+      m('min', 'Integer → int', '较小值（静态）', ['a', 'b']),
+      m('sum', 'Integer → int', '求和（静态）', ['a', 'b']),
+      m('bitCount', 'Integer → int', '二进制中 1 的个数（静态）', ['i']),
+      m('highestOneBit', 'Integer → int', '最高位 1 对应的值（静态）', ['i']),
+      m('lowestOneBit', 'Integer → int', '最低位 1 对应的值（静态）', ['i']),
+      m('numberOfLeadingZeros', 'Integer → int', '前导 0 的个数（静态）', ['i']),
+      m('numberOfTrailingZeros', 'Integer → int', '末尾 0 的个数（静态）', ['i']),
+      m('reverse', 'Integer → int', '按位反转（静态）', ['i']),
+      m('rotateLeft', 'Integer → int', '循环左移（静态）', ['i', 'distance']),
+      m('rotateRight', 'Integer → int', '循环右移（静态）', ['i', 'distance']),
+      m('signum', 'Integer → int', '符号函数（静态）', ['i']),
+      m('hashCode', 'Integer → int', '返回哈希值（静态）', ['i']),
+      m('equals', 'Integer → boolean', '判断是否相等', ['obj']),
+      m('intValue', 'Integer → int', '转成 int'),
+      m('longValue', 'Integer → long', '转成 long'),
+      m('doubleValue', 'Integer → double', '转成 double'),
+      m('byteValue', 'Integer → byte', '转成 byte'),
+      m('shortValue', 'Integer → short', '转成 short'),
+      m('floatValue', 'Integer → float', '转成 float')
+    ];
+
+    const longSpec = [
+      f('MAX_VALUE', 'Long → long', 'long 的最大值 9223372036854775807'),
+      f('MIN_VALUE', 'Long → long', 'long 的最小值 -9223372036854775808'),
+      f('SIZE', 'Long → int', 'long 的二进制位数 64'),
+      f('BYTES', 'Long → int', 'long 的字节数 8'),
+      m('parseLong', 'Long → long', '把字符串解析成 long（静态）', ['s']),
+      m('parseLong', 'Long → long', '按指定进制解析成 long（静态）', ['s', 'radix']),
+      m('valueOf', 'Long → Long', '把字符串转成 Long（静态）', ['s']),
+      m('valueOf', 'Long → Long', '把 long 转成 Long（静态）', ['l']),
+      m('toString', 'Long → String', '把 long 转成字符串（静态）', ['i']),
+      m('toBinaryString', 'Long → String', '转成二进制字符串（静态）', ['i']),
+      m('toHexString', 'Long → String', '转成十六进制字符串（静态）', ['i']),
+      m('compare', 'Long → int', '比较两个 long（静态）', ['x', 'y']),
+      m('max', 'Long → long', '较大值（静态）', ['a', 'b']),
+      m('min', 'Long → long', '较小值（静态）', ['a', 'b']),
+      m('sum', 'Long → long', '求和（静态）', ['a', 'b']),
+      m('bitCount', 'Long → int', '二进制中 1 的个数（静态）', ['i']),
+      m('numberOfLeadingZeros', 'Long → int', '前导 0 的个数（静态）', ['i']),
+      m('numberOfTrailingZeros', 'Long → int', '末尾 0 的个数（静态）', ['i']),
+      m('signum', 'Long → int', '符号函数（静态）', ['i']),
+      m('hashCode', 'Long → int', '返回哈希值（静态）', ['value']),
+      m('equals', 'Long → boolean', '判断是否相等', ['obj']),
+      m('longValue', 'Long → long', '转成 long'),
+      m('intValue', 'Long → int', '转成 int'),
+      m('doubleValue', 'Long → double', '转成 double'),
+      m('floatValue', 'Long → float', '转成 float')
+    ];
+
+    const shortSpec = [
+      f('MAX_VALUE', 'Short → short', 'short 的最大值 32767'),
+      f('MIN_VALUE', 'Short → short', 'short 的最小值 -32768'),
+      m('parseShort', 'Short → short', '把字符串解析成 short（静态）', ['s']),
+      m('valueOf', 'Short → Short', '转成 Short（静态）', ['s']),
+      m('toString', 'Short → String', '转成字符串（静态）', ['s']),
+      m('compare', 'Short → int', '比较两个 short（静态）', ['x', 'y']),
+      m('max', 'Short → short', '较大值（静态）', ['a', 'b']),
+      m('min', 'Short → short', '较小值（静态）', ['a', 'b']),
+      m('shortValue', 'Short → short', '转成 short'),
+      m('intValue', 'Short → int', '转成 int')
+    ];
+
+    const byteSpec = [
+      f('MAX_VALUE', 'Byte → byte', 'byte 的最大值 127'),
+      f('MIN_VALUE', 'Byte → byte', 'byte 的最小值 -128'),
+      m('parseByte', 'Byte → byte', '把字符串解析成 byte（静态）', ['s']),
+      m('valueOf', 'Byte → Byte', '转成 Byte（静态）', ['s']),
+      m('toString', 'Byte → String', '转成字符串（静态）', ['b']),
+      m('compare', 'Byte → int', '比较两个 byte（静态）', ['x', 'y']),
+      m('byteValue', 'Byte → byte', '转成 byte'),
+      m('intValue', 'Byte → int', '转成 int')
+    ];
+
+    const doubleSpec = [
+      f('MAX_VALUE', 'Double → double', 'double 最大值'),
+      f('MIN_VALUE', 'Double → double', 'double 最小正数'),
+      f('POSITIVE_INFINITY', 'Double → double', '正无穷大'),
+      f('NEGATIVE_INFINITY', 'Double → double', '负无穷大'),
+      f('NaN', 'Double → double', '非数字（Not a Number）'),
+      f('EPSILON', 'Double → double', '最小精度单位'),
+      m('parseDouble', 'Double → double', '把字符串解析成 double（静态）', ['s']),
+      m('valueOf', 'Double → Double', '把字符串转成 Double（静态）', ['s']),
+      m('valueOf', 'Double → Double', '把 double 转成 Double（静态）', ['d']),
+      m('toString', 'Double → String', '转成字符串（静态）', ['d']),
+      m('isNaN', 'Double → boolean', '是否为 NaN（静态）', ['d']),
+      m('isInfinite', 'Double → boolean', '是否为无穷大（静态）', ['d']),
+      m('isFinite', 'Double → boolean', '是否为有限数（静态）', ['d']),
+      m('compare', 'Double → int', '比较两个 double（静态）', ['a', 'b']),
+      m('max', 'Double → double', '较大值（静态）', ['a', 'b']),
+      m('min', 'Double → double', '较小值（静态）', ['a', 'b']),
+      m('sum', 'Double → double', '求和（静态）', ['a', 'b']),
+      m('doubleValue', 'Double → double', '转成 double'),
+      m('intValue', 'Double → int', '转成 int'),
+      m('longValue', 'Double → long', '转成 long'),
+      m('floatValue', 'Double → float', '转成 float')
+    ];
+
+    const floatSpec = [
+      f('MAX_VALUE', 'Float → float', 'float 最大值'),
+      f('MIN_VALUE', 'Float → float', 'float 最小正数'),
+      f('POSITIVE_INFINITY', 'Float → float', '正无穷大'),
+      f('NEGATIVE_INFINITY', 'Float → float', '负无穷大'),
+      f('NaN', 'Float → float', '非数字（Not a Number）'),
+      m('parseFloat', 'Float → float', '把字符串解析成 float（静态）', ['s']),
+      m('valueOf', 'Float → Float', '把字符串转成 Float（静态）', ['s']),
+      m('valueOf', 'Float → Float', '把 float 转成 Float（静态）', ['f']),
+      m('toString', 'Float → String', '转成字符串（静态）', ['f']),
+      m('isNaN', 'Float → boolean', '是否为 NaN（静态）', ['f']),
+      m('isInfinite', 'Float → boolean', '是否为无穷大（静态）', ['f']),
+      m('compare', 'Float → int', '比较两个 float（静态）', ['a', 'b']),
+      m('max', 'Float → float', '较大值（静态）', ['a', 'b']),
+      m('min', 'Float → float', '较小值（静态）', ['a', 'b']),
+      m('sum', 'Float → float', '求和（静态）', ['a', 'b']),
+      m('floatValue', 'Float → float', '转成 float'),
+      m('intValue', 'Float → int', '转成 int'),
+      m('longValue', 'Float → long', '转成 long'),
+      m('doubleValue', 'Float → double', '转成 double')
+    ];
+
+    const character = [
+      f('MAX_VALUE', 'Character → char', 'char 的最大值'),
+      f('MIN_VALUE', 'Character → char', 'char 的最小值'),
+      m('isDigit', 'Character → boolean', '是否为数字字符（静态）', ['ch']),
+      m('isLetter', 'Character → boolean', '是否为字母（静态）', ['ch']),
+      m('isLetterOrDigit', 'Character → boolean', '是否为字母或数字（静态）', ['ch']),
+      m('isWhitespace', 'Character → boolean', '是否为空白字符（静态）', ['ch']),
+      m('isSpaceChar', 'Character → boolean', '是否为空格字符（静态）', ['ch']),
+      m('isUpperCase', 'Character → boolean', '是否为大写字母（静态）', ['ch']),
+      m('isLowerCase', 'Character → boolean', '是否为小写字母（静态）', ['ch']),
+      m('isAlphabetic', 'Character → boolean', '是否为字母（含 Unicode，静态）', ['ch']),
+      m('toUpperCase', 'Character → char', '转成大写（静态）', ['ch']),
+      m('toLowerCase', 'Character → char', '转成小写（静态）', ['ch']),
+      m('getNumericValue', 'Character → int', '获取字符的数值（静态）', ['ch']),
+      m('digit', 'Character → int', '按进制获取数字值（静态）', ['ch', 'radix']),
+      m('valueOf', 'Character → Character', '把 char 转成 Character（静态）', ['ch']),
+      m('compare', 'Character → int', '比较两个字符（静态）', ['a', 'b']),
+      m('toString', 'Character → String', '转成字符串（静态）', ['ch']),
+      m('charValue', 'Character → char', '转成 char'),
+      m('equals', 'Character → boolean', '判断是否相等', ['obj']),
+      m('hashCode', 'Character → int', '返回哈希值')
+    ];
+
+    const booleanSpec = [
+      f('TRUE', 'Boolean → Boolean', '常量 true'),
+      f('FALSE', 'Boolean → Boolean', '常量 false'),
+      m('parseBoolean', 'Boolean → boolean', '把字符串解析成 boolean（静态）', ['s']),
+      m('valueOf', 'Boolean → Boolean', '把字符串转成 Boolean（静态）', ['s']),
+      m('valueOf', 'Boolean → Boolean', '把 boolean 转成 Boolean（静态）', ['b']),
+      m('toString', 'Boolean → String', '转成字符串（静态）', ['b']),
+      m('compare', 'Boolean → int', '比较两个 boolean（静态）', ['a', 'b']),
+      m('logicalAnd', 'Boolean → boolean', '逻辑与（静态）', ['a', 'b']),
+      m('logicalOr', 'Boolean → boolean', '逻辑或（静态）', ['a', 'b']),
+      m('logicalXor', 'Boolean → boolean', '逻辑异或（静态）', ['a', 'b']),
+      m('booleanValue', 'Boolean → boolean', '转成 boolean'),
+      m('equals', 'Boolean → boolean', '判断是否相等', ['obj']),
+      m('hashCode', 'Boolean → int', '返回哈希值')
+    ];
+
+    const iterator = [
+      m('hasNext', 'Iterator → boolean', '是否还有下一个元素'),
+      m('next', 'Iterator → E', '取出下一个元素'),
+      m('remove', 'Iterator → void', '删除当前元素'),
+      m('forEachRemaining', 'Iterator → void', '遍历剩余元素', ['action'])
+    ];
+
+    const linkedList = list.concat(deque);
 
     return {
       Scanner: scanner,
       String: str,
       StringBuilder: stringBuilder,
+      StringBuffer: stringBuilder,
+      Collection: collection,
       List: list,
       ArrayList: list,
+      LinkedList: linkedList,
       Map: map,
       HashMap: map,
+      LinkedHashMap: map,
+      TreeMap: map,
       Set: set,
       HashSet: set,
+      LinkedHashSet: set,
+      TreeSet: set,
       Deque: deque,
       ArrayDeque: deque,
-      LinkedList: deque,
       Queue: queue,
+      PriorityQueue: priorityQueue,
       Stack: stack,
       Math: math,
       Arrays: arrays,
+      Collections: collections,
       PrintStream: printStream,
+      System: system,
+      Objects: objects,
+      Optional: optional,
+      Comparator: comparator,
+      BigInteger: bigInteger,
+      BigDecimal: bigDecimal,
+      Integer: integer,
+      Long: longSpec,
+      Short: shortSpec,
+      Byte: byteSpec,
+      Double: doubleSpec,
+      Float: floatSpec,
+      Character: character,
+      Boolean: booleanSpec,
+      Iterator: iterator,
       Object: object,
       array
     };
   }
 
   const JAVA_MEMBER_SPECS = createJavaMemberSpecs();
+
+  const JAVA_PRIMITIVES = new Set(['int', 'long', 'short', 'byte', 'double', 'float', 'char', 'boolean', 'void']);
+
+  const JAVA_CLASS_SUGGESTIONS = [
+    'Scanner', 'String', 'StringBuilder', 'StringBuffer', 'Integer', 'Long', 'Short', 'Byte',
+    'Double', 'Float', 'Character', 'Boolean', 'Math', 'Arrays', 'Collections', 'System', 'Objects',
+    'Optional', 'Comparator', 'BigInteger', 'BigDecimal', 'List', 'ArrayList', 'LinkedList',
+    'Map', 'HashMap', 'LinkedHashMap', 'TreeMap', 'Set', 'HashSet', 'LinkedHashSet', 'TreeSet',
+    'Collection', 'Deque', 'ArrayDeque', 'Queue', 'PriorityQueue', 'Stack', 'Iterator'
+  ];
+
+  const JAVA_SNIPPETS = [
+    { label: 'main', detail: '主函数入口', insert: 'public static void main(String[] args) {\n    ${1}\n}' },
+    { label: 'sout', detail: 'System.out.println();', insert: 'System.out.println(${1});' },
+    { label: 'fori', detail: 'for (int i = 0; i < n; i++)', insert: 'for (int i = 0; i < ${1:n}; i++) {\n    ${2}\n}' },
+    { label: 'foreach', detail: '增强 for 循环', insert: 'for (${1:Type} ${2:x} : ${3:collection}) {\n    ${4}\n}' },
+    { label: 'while', detail: 'while 循环', insert: 'while (${1:condition}) {\n    ${2}\n}' },
+    { label: 'if', detail: 'if 语句', insert: 'if (${1:condition}) {\n    ${2}\n}' },
+    { label: 'scanner', detail: 'Scanner 读取输入', insert: 'Scanner sc = new Scanner(System.in);' },
+    { label: 'sort', detail: 'Arrays.sort(arr)', insert: 'Arrays.sort(${1:arr});' },
+    { label: 'parseInt', detail: 'Integer.parseInt(s)', insert: 'Integer.parseInt(${1:s})' },
+    { label: 'parseLong', detail: 'Long.parseLong(s)', insert: 'Long.parseLong(${1:s})' },
+    { label: 'max', detail: 'Math.max(a, b)', insert: 'Math.max(${1:a}, ${2:b})' },
+    { label: 'min', detail: 'Math.min(a, b)', insert: 'Math.min(${1:a}, ${2:b})' }
+  ];
+
 
   function inferJavaReceiverType(code, lineBefore, receiver) {
     if (/(?:System\.)?(?:out|err)\s*\.\s*[A-Za-z_$]*$/.test(lineBefore)) return 'PrintStream';
@@ -825,6 +1372,7 @@
 
   function getJavaMemberSpecs(type) {
     if (!type) return JAVA_MEMBER_SPECS.Object;
+    if (JAVA_PRIMITIVES.has(type)) return [];   // 基本类型没有方法
     if (type.endsWith('[]')) return JAVA_MEMBER_SPECS.array;
     return JAVA_MEMBER_SPECS[type] || JAVA_MEMBER_SPECS.Object;
   }
@@ -877,18 +1425,54 @@
       provideCompletionItems(model, position) {
         const line = model.getLineContent(position.lineNumber);
         const before = line.slice(0, position.column - 1);
-        const match = before.match(/([A-Za-z_$][\w$]*)\s*\.\s*([A-Za-z_$][\w$]*)?$/);
-        if (!match) return { suggestions: [] };
-
-        const receiver = match[1];
-        const type = inferJavaReceiverType(model.getValue(), before, receiver);
-        const specs = getJavaMemberSpecs(type);
         const range = replaceRangeInJava(model, position, monaco);
 
-        return {
-          suggestions: specs.map((spec, index) => toJavaCompletionItem(monaco, spec, range, index)),
-          incomplete: false
-        };
+        // 情况 1：成员访问（receiver.xxx）→ 根据接收者类型给出方法/字段补全
+        const match = before.match(/([A-Za-z_$][\w$]*)\s*\.\s*([A-Za-z_$][\w$]*)?$/);
+        if (match) {
+          const receiver = match[1];
+          const type = inferJavaReceiverType(model.getValue(), before, receiver);
+          const specs = getJavaMemberSpecs(type);
+          return {
+            suggestions: specs.map((spec, index) => toJavaCompletionItem(monaco, spec, range, index)),
+            incomplete: false
+          };
+        }
+
+        // 情况 2：普通标识符输入 → 给出常用 JDK 类名和代码片段
+        if (!/[A-Za-z_$][\w$]*$/.test(before)) return { suggestions: [] };
+
+        const suggestions = [];
+        let index = 0;
+
+        for (const name of JAVA_CLASS_SUGGESTIONS) {
+          suggestions.push({
+            label: name,
+            kind: monaco.languages.CompletionItemKind.Class,
+            detail: 'JDK 常用类',
+            filterText: name,
+            insertText: name,
+            range,
+            sortText: '1' + String(index++).padStart(3, '0')
+          });
+        }
+
+        for (const sn of JAVA_SNIPPETS) {
+          const preview = sn.insert.replace(/\$\{\d+(?::([^}]*))?\}/g, (_, d) => d || '');
+          suggestions.push({
+            label: sn.label,
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            detail: sn.detail,
+            documentation: { value: '```java\n' + preview + '\n```' },
+            filterText: sn.label,
+            insertText: sn.insert,
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            range,
+            sortText: '2' + String(index++).padStart(3, '0')
+          });
+        }
+
+        return { suggestions, incomplete: false };
       }
     });
   }

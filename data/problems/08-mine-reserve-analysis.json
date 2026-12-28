@@ -3,7 +3,12 @@
   "order": 8,
   "title": "矿区储量分析",
   "difficulty": "中等",
-  "tags": ["排序", "图", "连通分量", "BFS"],
+  "tags": [
+    "排序",
+    "图",
+    "连通分量",
+    "BFS"
+  ],
   "source": "编程专项训练手册 · 第一部分 / 2026年11月29日 / 第2题 / 100分",
   "timeLimit": 3000,
   "description": [
@@ -47,7 +52,7 @@
       "时间复杂度 O(M×N)，每个格子只访问一次；空间复杂度 O(M×N)。"
     ],
     "code": {
-      "python": "import sys, ast, re\nfrom collections import deque\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\nk = args[0]\ngrid = args[1]\n\nif not grid or not grid[0]:\n    print(-1)\nelse:\n    rows, cols = len(grid), len(grid[0])\n    visited = [[False] * cols for _ in range(rows)]\n    sums = []\n\n    for i in range(rows):\n        for j in range(cols):\n            if grid[i][j] != 0 and not visited[i][j]:\n                visited[i][j] = True\n                q = deque([(i, j)])\n                total = 0\n                while q:\n                    x, y = q.popleft()\n                    total += grid[x][y]\n                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n                        nx, ny = x + dx, y + dy\n                        if 0 <= nx < rows and 0 <= ny < cols and not visited[nx][ny] and grid[nx][ny] != 0:\n                            visited[nx][ny] = True\n                            q.append((nx, ny))\n                sums.append(total)\n\n    sums.sort()\n    print(sums[k - 1] if k <= len(sums) else -1)\n"
+      "java": "import java.util.*;\nimport java.util.regex.Matcher;\nimport java.util.regex.Pattern;\n\npublic class Main {\n    public static void main(String[] args) {\n        // 输入格式：K,[[grid...]]\n        Scanner sc = new Scanner(System.in).useDelimiter(\"\\\\A\");\n        String raw = sc.hasNext() ? sc.next().trim() : \"\";\n\n        // 第一个 '[' 之前是 K\n        int firstBracket = raw.indexOf('[');\n        int k = Integer.parseInt(raw.substring(0, firstBracket).replaceAll(\"[^0-9-]\", \"\"));\n        String gridPart = raw.substring(firstBracket);\n\n        // 每一行是一个最内层 [...]，解析成二维网格\n        List<int[]> rows = new ArrayList<>();\n        Matcher rowMatcher = Pattern.compile(\"\\\\[([^\\\\[\\\\]]*)\\\\]\").matcher(gridPart);\n        while (rowMatcher.find()) {\n            List<Integer> nums = new ArrayList<>();\n            Matcher nm = Pattern.compile(\"-?\\\\d+\").matcher(rowMatcher.group(1));\n            while (nm.find()) nums.add(Integer.parseInt(nm.group()));\n            if (!nums.isEmpty()) {\n                int[] row = new int[nums.size()];\n                for (int i = 0; i < row.length; i++) row[i] = nums.get(i);\n                rows.add(row);\n            }\n        }\n\n        if (rows.isEmpty() || rows.get(0).length == 0) {\n            System.out.println(-1);\n            return;\n        }\n\n        int r = rows.size();\n        int c = rows.get(0).length;\n        int[][] grid = new int[r][c];\n        for (int i = 0; i < r; i++) {\n            for (int j = 0; j < c; j++) grid[i][j] = rows.get(i)[j];\n        }\n\n        boolean[][] visited = new boolean[r][c];\n        List<Integer> sums = new ArrayList<>();\n        int[] dx = {1, -1, 0, 0};\n        int[] dy = {0, 0, 1, -1};\n\n        // 遍历网格，每个非 0 且未访问的格子作为新矿区起点\n        for (int i = 0; i < r; i++) {\n            for (int j = 0; j < c; j++) {\n                if (grid[i][j] == 0 || visited[i][j]) continue;\n\n                // BFS 求出这个连通矿区的总储量\n                visited[i][j] = true;\n                Deque<int[]> queue = new ArrayDeque<>();\n                queue.offer(new int[]{i, j});\n                int total = 0;\n\n                while (!queue.isEmpty()) {\n                    int[] cur = queue.poll();\n                    int x = cur[0], y = cur[1];\n                    total += grid[x][y];\n\n                    for (int d = 0; d < 4; d++) {\n                        int nx = x + dx[d], ny = y + dy[d];\n                        if (nx >= 0 && nx < r && ny >= 0 && ny < c\n                                && !visited[nx][ny] && grid[nx][ny] != 0) {\n                            visited[nx][ny] = true;\n                            queue.offer(new int[]{nx, ny});\n                        }\n                    }\n                }\n\n                sums.add(total);\n            }\n        }\n\n        // 按总储量升序排序，取第 K 小\n        Collections.sort(sums);\n        int ans = (k <= sums.size()) ? sums.get(k - 1) : -1;\n        System.out.println(ans);\n    }\n}\n"
     }
   },
   "tests": [

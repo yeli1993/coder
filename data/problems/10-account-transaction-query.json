@@ -3,7 +3,11 @@
   "order": 10,
   "title": "账户流水查询",
   "difficulty": "中等",
-  "tags": ["前缀和", "二分查找", "数组"],
+  "tags": [
+    "前缀和",
+    "二分查找",
+    "数组"
+  ],
   "source": "编程专项训练手册 · 第一部分 / 2026年11月25日 / 第1题 / 100分",
   "timeLimit": 3000,
   "description": [
@@ -50,7 +54,7 @@
       "每个查询 O(log n)，总时间复杂度 O(n log n)，空间复杂度 O(n)。"
     ],
     "code": {
-      "python": "import sys, ast, re, json\nfrom bisect import bisect_left\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\nn = args[0]\nops = args[1]\n\nbalances = []\nbalance_ops = []\nbalance = 0\nanswers = []\n\nfor i, op in enumerate(ops, 1):\n    if op[0] == 1:\n        balance += op[1]\n        balances.append(balance)\n        balance_ops.append(i)\n    else:\n        x = op[1]\n        j = bisect_left(balances, x)\n        if j < len(balances):\n            answers.append(balance_ops[j])\n        else:\n            answers.append(-1)\n\nprint(json.dumps(answers, separators=(',', ':')))\n"
+      "java": "import java.util.*;\nimport java.util.regex.Matcher;\nimport java.util.regex.Pattern;\n\npublic class Main {\n    public static void main(String[] args) {\n        // 输入格式：n, ops，例如 5,[[1,3],[1,7],[2,5],...]\n        Scanner sc = new Scanner(System.in).useDelimiter(\"\\\\A\");\n        String raw = sc.hasNext() ? sc.next().trim() : \"\";\n\n        // 按顶层逗号拆成两个参数：n、ops 二维数组\n        List<String> parts = splitTopLevel(raw);\n        String opsPart = parts.get(1);\n\n        // 解析 ops：每个最内层 [...] 是一条操作 [类型, 数值]\n        List<long[]> ops = new ArrayList<>();\n        Matcher m = Pattern.compile(\"\\\\[([^\\\\[\\\\]]*)\\\\]\").matcher(opsPart);\n        while (m.find()) {\n            Matcher nm = Pattern.compile(\"-?\\\\d+\").matcher(m.group(1));\n            long[] op = new long[2];\n            int cnt = 0;\n            while (nm.find() && cnt < 2) op[cnt++] = Long.parseLong(nm.group());\n            if (cnt == 2) ops.add(op);\n        }\n\n        // balances：每次存入后的余额（单调递增）\n        // balanceOps：对应存入操作的操作编号（从 1 开始）\n        List<Long> balances = new ArrayList<>();\n        List<Integer> balanceOps = new ArrayList<>();\n        long balance = 0;\n        List<Integer> answers = new ArrayList<>();\n\n        for (int i = 0; i < ops.size(); i++) {\n            long[] op = ops.get(i);\n            if (op[0] == 1) {\n                // 存入操作：余额增加，记录余额与操作编号\n                balance += op[1];\n                balances.add(balance);\n                balanceOps.add(i + 1);\n            } else {\n                // 查询操作：找第一个余额 >= x 的存入记录\n                int j = lowerBound(balances, op[1]);\n                answers.add(j < balances.size() ? balanceOps.get(j) : -1);\n            }\n        }\n\n        // 输出紧凑的 JSON 数组\n        StringBuilder sb = new StringBuilder(\"[\");\n        for (int i = 0; i < answers.size(); i++) {\n            if (i > 0) sb.append(\",\");\n            sb.append(answers.get(i));\n        }\n        sb.append(\"]\");\n        System.out.println(sb);\n    }\n\n    // 二分查找：返回第一个 >= target 的下标，不存在则返回 list.size()\n    static int lowerBound(List<Long> list, long target) {\n        int lo = 0, hi = list.size();\n        while (lo < hi) {\n            int mid = (lo + hi) >>> 1;\n            if (list.get(mid) < target) lo = mid + 1;\n            else hi = mid;\n        }\n        return lo;\n    }\n\n    // 按顶层逗号拆分参数（忽略括号内部的逗号）\n    static List<String> splitTopLevel(String s) {\n        List<String> parts = new ArrayList<>();\n        int depth = 0;\n        StringBuilder cur = new StringBuilder();\n        for (int i = 0; i < s.length(); i++) {\n            char c = s.charAt(i);\n            if (c == '[') depth++;\n            else if (c == ']') depth--;\n            if (c == ',' && depth == 0) {\n                parts.add(cur.toString().trim());\n                cur.setLength(0);\n            } else {\n                cur.append(c);\n            }\n        }\n        if (cur.length() > 0) parts.add(cur.toString().trim());\n        return parts;\n    }\n}\n"
     }
   },
   "tests": [

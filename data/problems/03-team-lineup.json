@@ -3,7 +3,12 @@
   "order": 3,
   "title": "球队阵容规划",
   "difficulty": "困难",
-  "tags": ["DFS搜索", "回溯", "剪枝优化", "状态压缩"],
+  "tags": [
+    "DFS搜索",
+    "回溯",
+    "剪枝优化",
+    "状态压缩"
+  ],
   "source": "编程专项训练手册 · 第一部分 / 2026年12月6日 / 第3题 / 200分",
   "timeLimit": 3000,
   "description": [
@@ -60,18 +65,47 @@
       "时间复杂度约为 O(阵容数 × 16 log 16)，最坏情况下阵容数也只有几百，完全满足 3 秒时限。"
     ],
     "code": {
-      "python": "import sys, ast\nfrom itertools import combinations, product\n\nraw = sys.stdin.read().strip()\nargs = ast.literal_eval('[' + raw + ']')\ntotal, needs, players = args\n\nCOST = [8, 14, 10, 5]\nSKILL_FLOOR = 880\n\nby_pos = [[] for _ in range(4)]\nfor p, a, s in players:\n    by_pos[p].append((a, s))\n\n# choices[p]: list of combinations of player indexes for position p\nchoices = []\nfor p in range(4):\n    pool = by_pos[p]\n    if needs[p] > len(pool):\n        print(-1)\n        sys.exit()\n    choices.append(list(combinations(range(len(pool)), needs[p])))\n\nbest = -1\n\nfor lineup in product(*choices):\n    skill_sum = 0\n    first_half = 0\n    second_stay = 0\n    gain_lists = []\n\n    for p in range(4):\n        chosen = set(lineup[p])\n        starters = [by_pos[p][j] for j in chosen]\n        bench = [by_pos[p][j] for j in range(len(by_pos[p])) if j not in chosen]\n\n        for a, s in starters:\n            skill_sum += a\n            first_half += a * s // 100\n            second_stay += a * max(0, s - COST[p]) // 100\n\n        # gain if r starters are replaced by the r best bench players\n        bench_h = sorted((a * s // 100 for a, s in bench), reverse=True)\n        starter_b = sorted(a * max(0, s - COST[p]) // 100 for a, s in starters)\n        gains = [0]\n        acc = 0\n        for r in range(1, min(3, len(bench_h), len(starter_b)) + 1):\n            acc += bench_h[r - 1] - starter_b[r - 1]\n            gains.append(acc)\n        gain_lists.append(gains)\n\n    if skill_sum < SKILL_FLOOR:\n        continue\n\n    best_extra = 0\n    for r0 in range(len(gain_lists[0])):\n        for r1 in range(len(gain_lists[1])):\n            if r0 + r1 > 3:\n                continue\n            for r2 in range(len(gain_lists[2])):\n                if r0 + r1 + r2 > 3:\n                    continue\n                for r3 in range(len(gain_lists[3])):\n                    if r0 + r1 + r2 + r3 > 3:\n                        continue\n                    val = gain_lists[0][r0] + gain_lists[1][r1] + gain_lists[2][r2] + gain_lists[3][r3]\n                    if val > best_extra:\n                        best_extra = val\n\n    total_score = first_half + second_stay + best_extra\n    if total_score > best:\n        best = total_score\n\nprint(best)"
+      "java": "import java.util.*;\n\npublic class Main {\n    static final int[] COST = {8, 14, 10, 5};   // p0~p3 每个时段的体能消耗\n    static final int SKILL_FLOOR = 880;         // 首发 11 人技能值之和的门槛\n\n    static int total;\n    static int[] needs = new int[4];\n    static int[][] players;                     // players[i] = {位置, 技能值, 体能值}\n    static List<Integer>[] posPlayers;          // 每个位置上的球员编号\n    static int best = -1;                       // 全局最优总分，-1 表示无可行阵容\n\n    public static void main(String[] args) {\n        // 输入为逗号分隔的参数列表：total, needs[4], players[total][3]\n        Scanner sc = new Scanner(System.in).useDelimiter(\"[^0-9-]+\");\n        total = sc.nextInt();\n        for (int p = 0; p < 4; p++) needs[p] = sc.nextInt();\n\n        players = new int[total][3];\n        posPlayers = new List[4];\n        for (int p = 0; p < 4; p++) posPlayers[p] = new ArrayList<>();\n        for (int i = 0; i < total; i++) {\n            players[i][0] = sc.nextInt();       // 位置 0~3\n            players[i][1] = sc.nextInt();       // 技能值 a\n            players[i][2] = sc.nextInt();       // 体能值 s\n            posPlayers[players[i][0]].add(i);\n        }\n\n        // 某个位置的球员数量不够，直接无解\n        for (int p = 0; p < 4; p++) {\n            if (posPlayers[p].size() < needs[p]) {\n                System.out.println(-1);\n                return;\n            }\n        }\n\n        // 递归枚举每个位置的首发人选，再对四类位置的组合做笛卡尔积\n        int[][] chosen = new int[4][];\n        enumeratePos(0, chosen);\n        System.out.println(best);\n    }\n\n    // 为第 p 个位置枚举所有大小为 needs[p] 的首发组合\n    static void enumeratePos(int p, int[][] chosen) {\n        if (p == 4) {\n            evaluate(chosen);\n            return;\n        }\n        List<Integer> pool = posPlayers[p];\n        int[] pick = new int[needs[p]];\n        combine(pool, needs[p], 0, 0, pick, chosen, p);\n    }\n\n    // 从 pool[start..] 中选出 k 个球员编号，填满 pick 后进入下一个位置\n    static void combine(List<Integer> pool, int k, int start, int depth,\n                        int[] pick, int[][] chosen, int p) {\n        if (depth == k) {\n            chosen[p] = pick.clone();\n            enumeratePos(p + 1, chosen);\n            return;\n        }\n        for (int i = start; i <= pool.size() - (k - depth); i++) {\n            pick[depth] = pool.get(i);\n            combine(pool, k, i + 1, depth + 1, pick, chosen, p);\n        }\n    }\n\n    // 评估一套首发阵容：上半场得分 + 下半场不换人得分 + 最优换人增量\n    static void evaluate(int[][] chosen) {\n        int skillSum = 0;          // 首发 11 人技能值总和\n        int firstHalf = 0;         // 上半场表现分\n        int secondStay = 0;        // 下半场不换人时的表现分\n        int[][] gains = new int[4][];   // gains[p][r]：位置 p 换 r 人带来的最大增量\n\n        for (int p = 0; p < 4; p++) {\n            boolean[] isStarter = new boolean[total];\n            List<Integer> starters = new ArrayList<>();\n            for (int idx : chosen[p]) {\n                starters.add(idx);\n                isStarter[idx] = true;\n            }\n\n            // 统计首发球员的技能和、上半场得分、下半场留场得分\n            for (int idx : starters) {\n                int a = players[idx][1];\n                int s = players[idx][2];\n                skillSum += a;\n                firstHalf += a * s / 100;\n                secondStay += a * Math.max(0, s - COST[p]) / 100;\n            }\n\n            // 该位置替补球员上半场能贡献的得分（从高到低）\n            List<Integer> benchH = new ArrayList<>();\n            for (int idx : posPlayers[p]) {\n                if (!isStarter[idx]) {\n                    benchH.add(players[idx][1] * players[idx][2] / 100);\n                }\n            }\n            benchH.sort(Collections.reverseOrder());\n\n            // 该位置首发球员下半场留场的得分（从低到高，优先换下最低的）\n            List<Integer> starterB = new ArrayList<>();\n            for (int idx : starters) {\n                int a = players[idx][1];\n                int s = players[idx][2];\n                starterB.add(a * Math.max(0, s - COST[p]) / 100);\n            }\n            Collections.sort(starterB);\n\n            // 计算换 r 人的累计增量：换上替补中最好的 r 人，换下首发中下半场最差的 r 人\n            int maxR = Math.min(3, Math.min(benchH.size(), starterB.size()));\n            gains[p] = new int[maxR + 1];\n            for (int r = 1; r <= maxR; r++) {\n                gains[p][r] = gains[p][r - 1] + benchH.get(r - 1) - starterB.get(r - 1);\n            }\n        }\n\n        // 首发技能总和不足 880，这套阵容不可行\n        if (skillSum < SKILL_FLOOR) return;\n\n        // 四个位置各自换 r0~r3 人，总换人次数不超过 3，枚举取最大增量\n        int bestExtra = 0;\n        for (int r0 = 0; r0 < gains[0].length; r0++) {\n            for (int r1 = 0; r1 < gains[1].length && r0 + r1 <= 3; r1++) {\n                for (int r2 = 0; r2 < gains[2].length && r0 + r1 + r2 <= 3; r2++) {\n                    for (int r3 = 0; r3 < gains[3].length && r0 + r1 + r2 + r3 <= 3; r3++) {\n                        int val = gains[0][r0] + gains[1][r1] + gains[2][r2] + gains[3][r3];\n                        if (val > bestExtra) bestExtra = val;\n                    }\n                }\n            }\n        }\n\n        best = Math.max(best, firstHalf + secondStay + bestExtra);\n    }\n}\n"
     }
   },
   "tests": [
-    { "input": "14,[2, 3, 3, 3],[[0,95,95],[0,92,92],[0,90,90],[1,95,60],[1,92,62],[1,90,64],[1,88,100],[2,95,60],[2,92,62],[2,90,64],[2,95,100],[3,95,95],[3,92,92],[3,90,90]]", "output": "1611", "sample": true },
-    { "input": "16,[2, 3, 4, 2],[[0,60,60],[0,60,60],[0,60,60],[1,60,60],[1,60,60],[1,60,60],[2,60,60],[2,60,60],[2,60,60],[2,60,60],[2,60,60],[3,60,60],[3,60,60],[3,60,60],[3,60,60],[3,60,60]]", "output": "-1", "sample": true },
-    { "input": "16,[2,3,3,3],[[0,100,100],[0,100,100],[0,100,100],[0,100,100],[1,100,100],[1,100,100],[1,100,100],[1,100,100],[2,100,100],[2,100,100],[2,100,100],[2,100,100],[3,100,100],[3,100,100],[3,100,100],[3,100,100]]", "output": "2129" },
-    { "input": "16,[2,3,3,3],[[0,80,100],[0,80,100],[0,80,100],[0,80,100],[1,80,100],[1,80,100],[1,80,100],[1,80,100],[2,80,100],[2,80,100],[2,80,100],[2,80,100],[3,80,100],[3,80,100],[3,80,100],[3,80,100]]", "output": "1701" },
-    { "input": "16,[2,3,3,3],[[0,79,100],[0,79,100],[0,79,100],[0,79,100],[1,79,100],[1,79,100],[1,79,100],[1,79,100],[2,79,100],[2,79,100],[2,79,100],[2,79,100],[3,79,100],[3,79,100],[3,79,100],[3,79,100]]", "output": "-1" },
-    { "input": "14,[5,2,2,2],[[0,100,100],[0,100,100],[0,100,100],[0,100,100],[1,100,100],[1,100,100],[1,100,100],[1,100,100],[2,100,100],[2,100,100],[2,100,100],[3,100,100],[3,100,100],[3,100,100]]", "output": "-1" },
-    { "input": "14,[2,3,3,3],[[0,100,100],[0,100,100],[0,60,60],[0,60,60],[1,100,100],[1,100,100],[1,100,100],[1,60,60],[2,100,100],[2,100,100],[2,100,100],[3,100,100],[3,100,100],[3,100,100]]", "output": "2097" },
-    { "input": "15,[2,3,3,3],[[0,100,100],[0,100,100],[0,60,100],[1,90,100],[1,90,100],[1,90,100],[1,95,60],[2,85,100],[2,85,100],[2,85,100],[2,100,60],[3,95,100],[3,95,100],[3,95,100],[3,95,100]]", "output": "1928" },
-    { "input": "16,[3,3,3,2],[[0,100,100],[0,98,90],[0,95,80],[0,90,70],[0,60,60],[1,99,95],[1,96,85],[1,92,75],[1,88,65],[1,60,100],[2,97,100],[2,94,90],[2,90,80],[3,93,100],[3,91,95],[3,89,90]]", "output": "1782" }
+    {
+      "input": "14,[2, 3, 3, 3],[[0,95,95],[0,92,92],[0,90,90],[1,95,60],[1,92,62],[1,90,64],[1,88,100],[2,95,60],[2,92,62],[2,90,64],[2,95,100],[3,95,95],[3,92,92],[3,90,90]]",
+      "output": "1611",
+      "sample": true
+    },
+    {
+      "input": "16,[2, 3, 4, 2],[[0,60,60],[0,60,60],[0,60,60],[1,60,60],[1,60,60],[1,60,60],[2,60,60],[2,60,60],[2,60,60],[2,60,60],[2,60,60],[3,60,60],[3,60,60],[3,60,60],[3,60,60],[3,60,60]]",
+      "output": "-1",
+      "sample": true
+    },
+    {
+      "input": "16,[2,3,3,3],[[0,100,100],[0,100,100],[0,100,100],[0,100,100],[1,100,100],[1,100,100],[1,100,100],[1,100,100],[2,100,100],[2,100,100],[2,100,100],[2,100,100],[3,100,100],[3,100,100],[3,100,100],[3,100,100]]",
+      "output": "2129"
+    },
+    {
+      "input": "16,[2,3,3,3],[[0,80,100],[0,80,100],[0,80,100],[0,80,100],[1,80,100],[1,80,100],[1,80,100],[1,80,100],[2,80,100],[2,80,100],[2,80,100],[2,80,100],[3,80,100],[3,80,100],[3,80,100],[3,80,100]]",
+      "output": "1701"
+    },
+    {
+      "input": "16,[2,3,3,3],[[0,79,100],[0,79,100],[0,79,100],[0,79,100],[1,79,100],[1,79,100],[1,79,100],[1,79,100],[2,79,100],[2,79,100],[2,79,100],[2,79,100],[3,79,100],[3,79,100],[3,79,100],[3,79,100]]",
+      "output": "-1"
+    },
+    {
+      "input": "14,[5,2,2,2],[[0,100,100],[0,100,100],[0,100,100],[0,100,100],[1,100,100],[1,100,100],[1,100,100],[1,100,100],[2,100,100],[2,100,100],[2,100,100],[3,100,100],[3,100,100],[3,100,100]]",
+      "output": "-1"
+    },
+    {
+      "input": "14,[2,3,3,3],[[0,100,100],[0,100,100],[0,60,60],[0,60,60],[1,100,100],[1,100,100],[1,100,100],[1,60,60],[2,100,100],[2,100,100],[2,100,100],[3,100,100],[3,100,100],[3,100,100]]",
+      "output": "2097"
+    },
+    {
+      "input": "15,[2,3,3,3],[[0,100,100],[0,100,100],[0,60,100],[1,90,100],[1,90,100],[1,90,100],[1,95,60],[2,85,100],[2,85,100],[2,85,100],[2,100,60],[3,95,100],[3,95,100],[3,95,100],[3,95,100]]",
+      "output": "1928"
+    },
+    {
+      "input": "16,[3,3,3,2],[[0,100,100],[0,98,90],[0,95,80],[0,90,70],[0,60,60],[1,99,95],[1,96,85],[1,92,75],[1,88,65],[1,60,100],[2,97,100],[2,94,90],[2,90,80],[3,93,100],[3,91,95],[3,89,90]]",
+      "output": "1782"
+    }
   ]
 }

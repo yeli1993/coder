@@ -52,9 +52,7 @@
       "遍历一次字符串统计次数，时间复杂度 O(|s|)，空间复杂度 O(1)。"
     ],
     "code": {
-      "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String s = sc.nextLine();\n        char target = sc.nextLine().trim().charAt(0);\n\n        int ans = 0;\n        if (Character.isDigit(target)) {\n            for (int i = 0; i < s.length(); i++) {\n                if (s.charAt(i) == target) ans++;\n            }\n        } else {\n            char lower = Character.toLowerCase(target);\n            for (int i = 0; i < s.length(); i++) {\n                if (Character.toLowerCase(s.charAt(i)) == lower) ans++;\n            }\n        }\n\n        System.out.println(ans);\n    }\n}\n",
-      "python": "import sys\n\ns = sys.stdin.readline().rstrip('\\r\\n')\nc = sys.stdin.readline().strip().lower()\n\nans = sum(1 for ch in s if ch.lower() == c)\nprint(ans)\n",
-      "javascript": "const fs = require('fs');\nconst lines = fs.readFileSync(0, 'utf8').split(/\\r?\\n/);\nconst s = lines[0] || '';\nconst c = (lines[1] || '').trim().toLowerCase();\n\nlet ans = 0;\nfor (const ch of s) {\n  if (ch.toLowerCase() === c) ans++;\n}\nconsole.log(ans);\n"
+      "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // 第一行是整行字符串 s（可能包含空格，必须用 nextLine）\n        String s = sc.nextLine();\n        // 第二行是要统计的字符 c\n        char target = sc.nextLine().trim().charAt(0);\n\n        int ans = 0;\n        if (Character.isDigit(target)) {\n            // 数字字符没有大小写之分，直接逐个比较\n            for (int i = 0; i < s.length(); i++) {\n                if (s.charAt(i) == target) ans++;\n            }\n        } else {\n            // 字母不区分大小写：把目标字符和每个字符都转成小写再比较\n            char lower = Character.toLowerCase(target);\n            for (int i = 0; i < s.length(); i++) {\n                if (Character.toLowerCase(s.charAt(i)) == lower) ans++;\n            }\n        }\n\n        System.out.println(ans);\n    }\n}\n"
     }
   },
   "tests": [

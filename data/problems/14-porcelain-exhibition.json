@@ -3,7 +3,10 @@
   "order": 14,
   "title": "瓷器展览布展方案",
   "difficulty": "中等",
-  "tags": ["动态规划", "数组"],
+  "tags": [
+    "动态规划",
+    "数组"
+  ],
   "source": "编程专项训练手册 · 第一部分 / 2026年11月22日 / 第2题 / 100分",
   "timeLimit": 3000,
   "description": [
@@ -52,7 +55,7 @@
       "时间复杂度 O(n)，空间复杂度 O(1)。"
     ],
     "code": {
-      "python": "import sys, ast, re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\nn = args[0]\nc = args[1]\nv = args[2]\nf = args[3]\n\nNEG = -10 ** 18\nbest = [NEG, NEG, NEG, NEG]\n\nfor value, fragile in zip(v, f):\n    cur = value\n    for g in (1, 2, 3):\n        if best[g] != NEG:\n            extra = c if abs(fragile - g) > 1 else 0\n            cand = best[g] + value - extra\n            if cand > cur:\n                cur = cand\n    if cur > best[fragile]:\n        best[fragile] = cur\n\nprint(max(best[1:]))\n"
+      "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        // 输入格式：n, c, v[...], f[...]\n        Scanner sc = new Scanner(System.in).useDelimiter(\"\\\\A\");\n        String raw = sc.hasNext() ? sc.next().trim() : \"\";\n\n        // 按顶层逗号拆成四个参数：n、c、观赏价值 v、易碎等级 f\n        List<String> parts = splitTopLevel(raw);\n        int n = Integer.parseInt(parts.get(0).replaceAll(\"[^0-9-]\", \"\"));\n        long c = Long.parseLong(parts.get(1).replaceAll(\"[^0-9-]\", \"\"));\n        List<Long> v = extractLongs(parts.get(2));\n        List<Integer> f = extractInts(parts.get(3));\n\n        // best[g] = 最后一件展出瓷器的易碎等级为 g 时的最大收益\n        // 用很小的负数表示“还没有任何方案”\n        final long NEG = -(1L << 60);\n        long[] best = {NEG, NEG, NEG, NEG};\n\n        for (int i = 0; i < n; i++) {\n            long value = v.get(i);\n            int fragile = f.get(i);\n\n            // 选择展出当前瓷器：可以单独作为第一件，也可以接在之前任一等级 g 的后面\n            long cur = value;\n            for (int g = 1; g <= 3; g++) {\n                if (best[g] == NEG) continue;\n                // 相邻两件等级差 > 1 时必须加一块隔板，扣掉成本 c\n                long extra = Math.abs(fragile - g) > 1 ? c : 0;\n                cur = Math.max(cur, best[g] + value - extra);\n            }\n\n            // 更新以当前瓷器结尾（易碎等级为 fragile）的最优收益\n            best[fragile] = Math.max(best[fragile], cur);\n        }\n\n        // 至少展出一件，取三种结尾等级的最大值\n        long ans = Math.max(best[1], Math.max(best[2], best[3]));\n        System.out.println(ans);\n    }\n\n    // 按顶层逗号拆分参数（忽略括号内部的逗号）\n    static List<String> splitTopLevel(String s) {\n        List<String> parts = new ArrayList<>();\n        int depth = 0;\n        StringBuilder cur = new StringBuilder();\n        for (int i = 0; i < s.length(); i++) {\n            char c = s.charAt(i);\n            if (c == '[') depth++;\n            else if (c == ']') depth--;\n            if (c == ',' && depth == 0) {\n                parts.add(cur.toString().trim());\n                cur.setLength(0);\n            } else {\n                cur.append(c);\n            }\n        }\n        if (cur.length() > 0) parts.add(cur.toString().trim());\n        return parts;\n    }\n\n    static List<Long> extractLongs(String s) {\n        List<Long> list = new ArrayList<>();\n        for (String token : s.replaceAll(\"[\\\\[\\\\]]\", \"\").split(\",\")) {\n            token = token.trim();\n            if (!token.isEmpty()) list.add(Long.parseLong(token));\n        }\n        return list;\n    }\n\n    static List<Integer> extractInts(String s) {\n        List<Integer> list = new ArrayList<>();\n        for (String token : s.replaceAll(\"[\\\\[\\\\]]\", \"\").split(\",\")) {\n            token = token.trim();\n            if (!token.isEmpty()) list.add(Integer.parseInt(token));\n        }\n        return list;\n    }\n}\n"
     }
   },
   "tests": [

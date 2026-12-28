@@ -3,7 +3,11 @@
   "order": 12,
   "title": "搬家旧物大出清",
   "difficulty": "困难",
-  "tags": ["排序", "前缀和", "贪心"],
+  "tags": [
+    "排序",
+    "前缀和",
+    "贪心"
+  ],
   "source": "编程专项训练手册 · 第一部分 / 2026年11月25日 / 第3题 / 200分",
   "timeLimit": 3000,
   "description": [
@@ -60,7 +64,7 @@
       "把数组升序排序后依次累加前缀和并更新最大值即可，时间复杂度 O(n log n)，空间复杂度 O(n)。"
     ],
     "code": {
-      "python": "import sys, ast, re\n\nraw = sys.stdin.read().strip()\nraw = re.sub(r'(?<![A-Za-z0-9_\"])\\s*#\\s*(?![A-Za-z0-9_\"])', 'None', raw)\nargs = ast.literal_eval('[' + raw + ']')\n\nn = args[0]\nc = args[1]\na = args[2]\n\nordered = sorted(a)\nbase = sum(a) - n * c\nbest_gain = 0\nprefix = 0\nfor p in range(1, n // 2 + 1):\n    prefix += ordered[p - 1]\n    gain = c * p - prefix\n    if gain > best_gain:\n        best_gain = gain\n\nprint(base + best_gain)\n"
+      "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        // 输入格式：n, c, a[...]\n        Scanner sc = new Scanner(System.in).useDelimiter(\"\\\\A\");\n        String raw = sc.hasNext() ? sc.next().trim() : \"\";\n\n        // 按顶层逗号拆成三个参数：n、c、估值数组 a\n        List<String> parts = splitTopLevel(raw);\n        int n = Integer.parseInt(parts.get(0).replaceAll(\"[^0-9-]\", \"\"));\n        long c = Long.parseLong(parts.get(1).replaceAll(\"[^0-9-]\", \"\"));\n\n        List<Long> a = new ArrayList<>();\n        for (String token : parts.get(2).replaceAll(\"[\\\\[\\\\]]\", \"\").split(\",\")) {\n            token = token.trim();\n            if (!token.isEmpty()) a.add(Long.parseLong(token));\n        }\n\n        // 全部单卖时的净收益：总成交额 - n 单服务费\n        long sum = 0;\n        for (long x : a) sum += x;\n        long base = sum - n * c;\n\n        // 把两件 x、y 打包：成交额从 x+y 变成 max(x,y)，少赚 min(x,y)，但省一次服务费 c\n        // 所以每打包一对的收益增量 = c - min(x, y)\n        // 选 P 对打包时，最优就是让 min 之和尽量小，即取最小的 P 件旧物\n        Collections.sort(a);\n        long bestGain = 0;   // 也可以一对都不打包，增量为 0\n        long prefix = 0;\n        for (int p = 1; p <= n / 2; p++) {\n            prefix += a.get(p - 1);          // 前 p 小的估值之和\n            long gain = c * p - prefix;      // 打包 p 对的收益增量\n            if (gain > bestGain) bestGain = gain;\n        }\n\n        System.out.println(base + bestGain);\n    }\n\n    // 按顶层逗号拆分参数（忽略括号内部的逗号）\n    static List<String> splitTopLevel(String s) {\n        List<String> parts = new ArrayList<>();\n        int depth = 0;\n        StringBuilder cur = new StringBuilder();\n        for (int i = 0; i < s.length(); i++) {\n            char c = s.charAt(i);\n            if (c == '[') depth++;\n            else if (c == ']') depth--;\n            if (c == ',' && depth == 0) {\n                parts.add(cur.toString().trim());\n                cur.setLength(0);\n            } else {\n                cur.append(c);\n            }\n        }\n        if (cur.length() > 0) parts.add(cur.toString().trim());\n        return parts;\n    }\n}\n"
     }
   },
   "tests": [

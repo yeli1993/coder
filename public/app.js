@@ -84,6 +84,11 @@
     glossaryNav: document.getElementById('glossary-nav'),
     glossaryContent: document.getElementById('glossary-content'),
     btnCloseGlossary: document.getElementById('btn-close-glossary'),
+    btnStudyPlan: document.getElementById('btn-study-plan'),
+    studyModal: document.getElementById('study-modal'),
+    studyNav: document.getElementById('study-nav'),
+    studyContent: document.getElementById('study-content'),
+    btnCloseStudy: document.getElementById('btn-close-study'),
     toast: document.getElementById('toast')
   };
 
@@ -97,6 +102,8 @@
   let checkAbort = null;
   let lastDiagnostics = [];
   let glossaryTermId = 'time-complexity';
+  const STUDY_PROGRESS_KEY = 'nc_local_study_progress_v1';
+  let currentStudySection = 'overview';
 
   let toastTimer = null;
 
@@ -240,8 +247,10 @@
     el.glossaryContent.scrollTop = 0;
   }
 
-  function openGlossary() {
+  function openGlossary(termId) {
     if (!el.glossaryModal) return;
+    closeStudyPlan();
+    if (termId) glossaryTermId = termId;
     el.glossaryModal.classList.remove('hidden');
     document.body.classList.add('glossary-open');
     showGlossaryTerm(glossaryTermId);
@@ -255,6 +264,284 @@
     el.glossaryModal.classList.add('hidden');
     document.body.classList.remove('glossary-open');
     if (el.btnGlossary) el.btnGlossary.focus();
+  }
+
+  /* ---------- 学习计划菜单 ---------- */
+
+  function getStudyPlan() {
+    return window.ALGO_STUDY_PLAN || null;
+  }
+
+  function getStudyProgress() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STUDY_PROGRESS_KEY) || '{}');
+      return data && typeof data === 'object' ? data : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveStudyProgress(progress) {
+    setStorage(STUDY_PROGRESS_KEY, JSON.stringify(progress));
+  }
+
+  function getAllStudyTasks() {
+    const plan = getStudyPlan();
+    if (!plan) return [];
+    const tasks = [];
+    (plan.weeks || []).forEach((week) => {
+      (week.days || []).forEach((day) => {
+        (day.tasks || []).forEach((task) => tasks.push(task));
+      });
+    });
+    return tasks;
+  }
+
+  function getWeekTaskIds(week) {
+    const ids = [];
+    (week.days || []).forEach((day) => {
+      (day.tasks || []).forEach((task) => ids.push(task.id));
+    });
+    return ids;
+  }
+
+  function renderStudyNav() {
+    const plan = getStudyPlan();
+    if (!plan || !el.studyNav) return;
+
+    const progress = getStudyProgress();
+    const weeksHtml = (plan.weeks || []).map((week) => {
+      const ids = getWeekTaskIds(week);
+      const done = ids.filter((id) => progress[id]).length;
+      return `
+        <button type="button" class="glossary-nav-item ${currentStudySection === week.id ? 'active' : ''}" data-study-section="${esc(week.id)}">
+          <span>${esc(week.name)}</span>
+          <span class="glossary-nav-tag">${done}/${ids.length}</span>
+        </button>`;
+    }).join('');
+
+    const methodsHtml = (plan.methods || []).map((method) => `
+      <button type="button" class="glossary-nav-item ${currentStudySection === method.id ? 'active' : ''}" data-study-section="${esc(method.id)}">
+        <span>${esc(method.name)}</span>
+      </button>`).join('');
+
+    el.studyNav.innerHTML = `
+      <div class="glossary-nav-group">
+        <div class="glossary-nav-title">学习计划</div>
+        <button type="button" class="glossary-nav-item ${currentStudySection === 'overview' ? 'active' : ''}" data-study-section="overview">
+          <span>计划总览</span>
+          <span class="glossary-nav-tag">4 周</span>
+        </button>
+        ${weeksHtml}
+      </div>
+      <div class="glossary-nav-group">
+        <div class="glossary-nav-title">学习方法</div>
+        ${methodsHtml}
+      </div>`;
+  }
+
+  function renderStudyOverview() {
+    const plan = getStudyPlan();
+    if (!plan) return;
+
+    const allTasks = getAllStudyTasks();
+    const progress = getStudyProgress();
+    const doneCount = allTasks.filter((task) => progress[task.id]).length;
+    const total = allTasks.length;
+    const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+    const weekCards = (plan.weeks || []).map((week) => {
+      const ids = getWeekTaskIds(week);
+      const done = ids.filter((id) => progress[id]).length;
+      const weekPct = ids.length ? Math.round((done / ids.length) * 100) : 0;
+      return `
+        <button type="button" class="study-week-card" data-study-section="${esc(week.id)}">
+          <div class="study-week-top">
+            <span class="study-week-badge">${esc(week.name)}</span>
+            <span class="study-week-count">${done} / ${ids.length} 已完成</span>
+          </div>
+          <h4>${esc(week.theme)}</h4>
+          <p>${esc(week.goal)}</p>
+          <div class="study-week-mini-track"><div class="study-week-mini-fill" style="width:${weekPct}%"></div></div>
+        </button>`;
+    }).join('');
+
+    el.studyContent.innerHTML = `
+      <div class="study-overview-hero">
+        <h3>${esc(plan.title || '算法学习计划')}</h3>
+        <p>${esc(plan.goal || '')}</p>
+      </div>
+
+      <div class="study-progress-card">
+        <div class="study-progress-main">
+          <div class="study-progress-text">
+            <span>总学习进度</span>
+            <span>${doneCount} / ${total} 项 · ${pct}%</span>
+          </div>
+          <div class="study-progress-track"><div class="study-progress-fill" style="width:${pct}%"></div></div>
+        </div>
+        <button type="button" class="study-reset-btn" data-study-reset="1">重置学习进度</button>
+      </div>
+
+      <h4 class="study-section-title">每天固定流程（建议 1.5～2 小时）</h4>
+      <div class="study-routine-grid">
+        ${(plan.dailyRoutine || []).map((item) => `
+          <div class="study-routine-item">
+            <span class="study-routine-time">${esc(item.time)}</span>
+            <b>${esc(item.title)}</b>
+            <p>${esc(item.desc)}</p>
+          </div>`).join('')}
+      </div>
+
+      <div class="study-principles">
+        <ul>${(plan.principles || []).map((text) => `<li>${esc(text)}</li>`).join('')}</ul>
+      </div>
+
+      <h4 class="study-section-title">四周路线</h4>
+      <div class="study-week-grid">${weekCards}</div>
+
+      <div class="study-tip-box">
+        <b>怎么实践：</b>点每周进入具体任务；任务右侧「去练习」会直接打开对应题目，「打开术语」会打开术语解释，「打开图解」会打开动画页面。完成一项就勾选前面的方框，进度会自动保存在本机。
+      </div>
+    `;
+  }
+
+  function renderStudyWeek(week) {
+    const progress = getStudyProgress();
+    const ids = getWeekTaskIds(week);
+    const done = ids.filter((id) => progress[id]).length;
+
+    const knowledgeHtml = (week.knowledge || []).map((item) => `
+      <div class="study-knowledge-card">
+        <b>${esc(item.name)}</b>
+        <span>${esc(item.desc)}</span>
+      </div>`).join('');
+
+    const guide = week.guide || {};
+    const daysHtml = (week.days || []).map((day) => {
+      const tasksHtml = (day.tasks || []).map((task) => {
+        const doneTask = Boolean(progress[task.id]);
+        let action = '';
+        if (task.type === 'problem') {
+          action = `<button type="button" class="study-action-btn" data-study-problem="${esc(task.problemId)}">去练习 →</button>`;
+        } else if (task.type === 'glossary') {
+          action = `<button type="button" class="study-action-btn glossary" data-study-glossary="${esc(task.term)}">打开术语</button>`;
+        } else if (task.type === 'visual') {
+          action = `<a class="study-action-btn visual" href="${esc(resolveUrl(task.url))}" target="_blank" rel="noopener">打开图解</a>`;
+        }
+        return `
+          <div class="study-task ${doneTask ? 'done' : ''}">
+            <button type="button" class="study-check ${doneTask ? 'done' : ''}" data-study-task="${esc(task.id)}" aria-label="标记完成">${doneTask ? '✓' : ''}</button>
+            <div class="study-task-body">
+              <div class="study-task-title">${esc(task.title)}</div>
+              ${task.desc ? `<div class="study-task-desc">${esc(task.desc)}</div>` : ''}
+            </div>
+            ${action ? `<div class="study-task-actions">${action}</div>` : ''}
+          </div>`;
+      }).join('');
+
+      return `
+        <div class="study-day">
+          <div class="study-day-head">
+            <span class="study-day-badge">Day ${day.day}</span>
+            <strong>${esc(day.title)}</strong>
+          </div>
+          <div class="study-day-body">${tasksHtml}</div>
+        </div>`;
+    }).join('');
+
+    el.studyContent.innerHTML = `
+      <div class="study-week-header">
+        <span class="study-week-badge">${esc(week.name)} · ${done}/${ids.length} 已完成</span>
+        <h3>${esc(week.theme)}</h3>
+        <p class="study-week-goal">目标：${esc(week.goal)}</p>
+      </div>
+
+      <h4 class="study-section-title">本周知识点</h4>
+      <div class="study-knowledge-grid">${knowledgeHtml}</div>
+
+      <h4 class="study-section-title">这一周怎么学 / 怎么理解 / 怎么分析</h4>
+      <div class="study-guide-grid">
+        <div class="study-guide-card learn"><b>怎么学</b>${esc(guide.learn || '')}</div>
+        <div class="study-guide-card understand"><b>怎么理解</b>${esc(guide.understand || '')}</div>
+        <div class="study-guide-card analyze"><b>怎么分析</b>${esc(guide.analyze || '')}</div>
+      </div>
+
+      <h4 class="study-section-title">每日任务</h4>
+      ${daysHtml}
+    `;
+  }
+
+  function showStudySection(sectionId, keepScroll = false) {
+    const plan = getStudyPlan();
+    if (!plan || !el.studyContent) return;
+
+    const previousScroll = el.studyContent.scrollTop;
+    currentStudySection = sectionId || 'overview';
+    renderStudyNav();
+
+    if (currentStudySection === 'overview') {
+      renderStudyOverview();
+    } else {
+      const week = (plan.weeks || []).find((item) => item.id === currentStudySection);
+      if (week) {
+        renderStudyWeek(week);
+      } else {
+        const method = (plan.methods || []).find((item) => item.id === currentStudySection);
+        if (method) el.studyContent.innerHTML = method.html || '';
+        else renderStudyOverview();
+      }
+    }
+
+    el.studyContent.scrollTop = keepScroll ? previousScroll : 0;
+  }
+
+  function refreshStudySection() {
+    showStudySection(currentStudySection, true);
+  }
+
+  function toggleStudyTask(taskId) {
+    const progress = getStudyProgress();
+    if (progress[taskId]) delete progress[taskId];
+    else progress[taskId] = true;
+    saveStudyProgress(progress);
+    refreshStudySection();
+  }
+
+  function markStudyTasksForProblem(problemId) {
+    const tasks = getAllStudyTasks().filter((task) =>
+      task.type === 'problem' && task.problemId === problemId
+    );
+    if (!tasks.length) return;
+
+    const progress = getStudyProgress();
+    const nextTask = tasks.find((task) => !progress[task.id]);
+    if (!nextTask) return;
+
+    progress[nextTask.id] = true;
+    saveStudyProgress(progress);
+
+    if (el.studyModal && !el.studyModal.classList.contains('hidden')) {
+      refreshStudySection();
+    }
+  }
+
+  function openStudyPlan() {
+    if (!el.studyModal) return;
+    closeGlossary();
+    el.studyModal.classList.remove('hidden');
+    document.body.classList.add('study-open');
+    showStudySection(currentStudySection || 'overview');
+    setTimeout(() => {
+      if (el.btnCloseStudy) el.btnCloseStudy.focus();
+    }, 30);
+  }
+
+  function closeStudyPlan() {
+    if (!el.studyModal || el.studyModal.classList.contains('hidden')) return;
+    el.studyModal.classList.add('hidden');
+    document.body.classList.remove('study-open');
+    if (el.btnStudyPlan) el.btnStudyPlan.focus();
   }
 
   /* ---------- 题目列表与进度 ---------- */
@@ -1877,6 +2164,7 @@
         };
         saveSolved(solved);
         renderProblemList();
+        markStudyTasksForProblem(problemId);
         showToast('恭喜，全部测试点通过！');
       }
     } catch (err) {
@@ -2220,7 +2508,7 @@
     });
 
     if (el.btnGlossary) {
-      el.btnGlossary.addEventListener('click', openGlossary);
+      el.btnGlossary.addEventListener('click', () => openGlossary());
     }
     if (el.btnCloseGlossary) {
       el.btnCloseGlossary.addEventListener('click', closeGlossary);
@@ -2238,8 +2526,64 @@
       });
     }
 
+    if (el.btnStudyPlan) {
+      el.btnStudyPlan.addEventListener('click', openStudyPlan);
+    }
+    if (el.btnCloseStudy) {
+      el.btnCloseStudy.addEventListener('click', closeStudyPlan);
+    }
+    if (el.studyModal) {
+      el.studyModal.addEventListener('click', (event) => {
+        if (event.target.closest('[data-study-close]')) {
+          closeStudyPlan();
+          return;
+        }
+
+        const resetBtn = event.target.closest('[data-study-reset]');
+        if (resetBtn) {
+          if (window.confirm('确定要重置学习计划进度吗？')) {
+            removeStorage(STUDY_PROGRESS_KEY);
+            showStudySection('overview');
+            showToast('学习进度已重置');
+          }
+          return;
+        }
+
+        const checkBtn = event.target.closest('[data-study-task]');
+        if (checkBtn) {
+          toggleStudyTask(checkBtn.dataset.studyTask);
+          return;
+        }
+
+        const problemBtn = event.target.closest('[data-study-problem]');
+        if (problemBtn) {
+          if (state.running) {
+            showToast('正在判题，请稍候…');
+            return;
+          }
+          const id = problemBtn.dataset.studyProblem;
+          closeStudyPlan();
+          loadProblem(id);
+          return;
+        }
+
+        const glossaryBtn = event.target.closest('[data-study-glossary]');
+        if (glossaryBtn) {
+          closeStudyPlan();
+          openGlossary(glossaryBtn.dataset.studyGlossary);
+          return;
+        }
+
+        const sectionBtn = event.target.closest('[data-study-section]');
+        if (sectionBtn) {
+          showStudySection(sectionBtn.dataset.studySection);
+        }
+      });
+    }
+
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
+        closeStudyPlan();
         closeGlossary();
         return;
       }

@@ -21,6 +21,7 @@
         本地判题服务运行中
       </div>
       <div class="topbar-actions">
+        <button id="btn-study-plan" class="btn ghost small" type="button" title="查看 4 周算法学习计划并直接练习">🗺️ 学习计划</button>
         <button id="btn-glossary" class="btn ghost small glossary-trigger" type="button" title="查看时间复杂度、空间复杂度等算法术语">📖 算法术语</button>
         <button id="btn-clear-progress" class="btn ghost small" type="button" title="清空本地保存的做题进度、代码和自测输入">清空进度</button>
       </div>
@@ -160,8 +161,27 @@
     </div>
   </div>
 
+  <div id="study-modal" class="glossary-modal study-modal hidden" role="dialog" aria-modal="true" aria-labelledby="study-title">
+    <div class="glossary-backdrop" data-study-close></div>
+    <div class="glossary-dialog study-dialog">
+      <div class="glossary-header">
+        <div>
+          <div class="glossary-eyebrow">STUDY PLAN</div>
+          <h2 id="study-title">算法学习计划</h2>
+          <p>4 周速成路线：知道学什么、怎么学、怎么理解、怎么分析，并直接在平台里练习。</p>
+        </div>
+        <button id="btn-close-study" class="glossary-close" type="button" aria-label="关闭学习计划">✕</button>
+      </div>
+      <div class="glossary-body">
+        <nav class="glossary-nav study-nav" id="study-nav" aria-label="学习计划目录"></nav>
+        <div class="glossary-content study-content" id="study-content"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
+  <script src="study-plan.js"></script>
   <script src="glossary.js"></script>
   <script src="vendor/monaco/vs/loader.js"></script>
   <script>

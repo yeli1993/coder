@@ -1,7 +1,7 @@
 window.ALGO_STUDY_PLAN = {
   title: '算法学习计划',
-  subtitle: '4 周速成路线：从看懂题到独立做出简单题和大部分中等题',
-  goal: '先用 4 周把简单题全部做顺、中等题大部分能独立完成，困难题先看懂题解思路；再用 2 周专项补动态规划、图论、回溯、单调栈等综合题型。每天建议 1.5～2 小时，只有 1 小时就按周顺延，不要跳阶段。',
+  subtitle: '5 天热身 + 4 周路线：从看懂题到独立做出简单题和大部分中等题',
+  goal: '先用 5 天热身熟悉平台和 Java 基础，再用 4 周把简单题全部做顺、中等题大部分能独立完成，困难题先看懂题解思路；之后用 2 周专项补动态规划、图论、回溯、单调栈等综合题型。每天建议 1.5～2 小时，只有 1 小时就按周顺延，不要跳阶段。',
   dailyRoutine: [
     {
       time: '10 分钟',
@@ -42,6 +42,66 @@ window.ALGO_STUDY_PLAN = {
     '不要按题号硬刷，按知识点和模板成组刷。'
   ],
   weeks: [
+    {
+      id: 'bootcamp',
+      name: '入门热身',
+      theme: '先学会写、看、跑代码',
+      goal: '先熟悉平台和 Java 基础，再进入正式刷题；不要一上来就追求做出难题。',
+      knowledge: [
+        { name: '平台怎么用', desc: '认识运行、提交、自测输入、语法检查、失败测试点。' },
+        { name: 'Java 输入输出', desc: '会用 Scanner 读取整数、字符串和一行数据。' },
+        { name: '变量 / 循环 / 数组', desc: '能看懂并写出 for、while、数组遍历。' },
+        { name: '时间复杂度', desc: '先理解 O(1)、O(n)、O(n²)，知道代码大概会不会超时。' },
+        { name: '读题和画样例', desc: '把题目故事翻译成输入、输出和一步一步的变量变化。' }
+      ],
+      guide: {
+        learn: '这一阶段不追求刷题数量，只做三件事：会运行代码、会读输入输出、能看懂一个简单循环。',
+        understand: '每看到一个新概念，都自己在编辑器里敲一遍；不要只看解释不动手。',
+        analyze: '先问“输入是什么、输出是什么、循环跑几次”，再决定代码怎么写。'
+      },
+      days: [
+        {
+          day: 1,
+          title: '认识平台和复杂度',
+          tasks: [
+            { id: 'b-d1-platform', type: 'read', title: '认识平台四个按钮', desc: '运行 = 用自测输入试跑；提交 = 跑全部测试点；语法检查 = 找语法错误；失败测试点 = 看输入和期望输出。' },
+            { id: 'b-d1-time', type: 'glossary', term: 'time-complexity', title: '看术语：时间复杂度', desc: '先搞懂 O(1)、O(n)、O(n²) 大概多快。' }
+          ]
+        },
+        {
+          day: 2,
+          title: 'Java 输入输出和循环',
+          tasks: [
+            { id: 'b-d2-input', type: 'read', title: '手写 Scanner 输入模板', desc: '练习读取两个整数并输出它们的和；能运行即可，不追求题目。' },
+            { id: 'b-d2-loop', type: 'read', title: '手写 for 循环和数组遍历', desc: '写一个数组，求最大值、最小值和总和。' }
+          ]
+        },
+        {
+          day: 3,
+          title: '看懂代码和复杂度',
+          tasks: [
+            { id: 'b-d3-space', type: 'glossary', term: 'space-complexity', title: '看术语：空间复杂度', desc: '理解只用几个变量、复制数组、递归调用栈分别占多少空间。' },
+            { id: 'b-d3-read', type: 'read', title: '读一遍代码，标出循环次数', desc: '看到一层循环先想 O(n)，两层循环先想 O(n²)，不要直接背答案。' }
+          ]
+        },
+        {
+          day: 4,
+          title: '学会读题和画样例',
+          tasks: [
+            { id: 'b-d4-read', type: 'read', title: '读题三遍', desc: '第一遍看故事，第二遍圈输入输出和范围，第三遍手动画样例。' },
+            { id: 'b-d4-brute', type: 'read', title: '先写一个暴力想法', desc: '哪怕会超时也没关系，先确认自己真的理解了题目。' }
+          ]
+        },
+        {
+          day: 5,
+          title: '热身复盘',
+          tasks: [
+            { id: 'b-d5-review', type: 'review', title: '从空白重写热身练习', desc: '重写输入输出、数组遍历、求最大值；写完点运行确认能跑。' },
+            { id: 'b-d5-plan', type: 'read', title: '浏览第 1 周任务', desc: '先知道下一周要学什么，不要求现在就会。' }
+          ]
+        }
+      ]
+    },
     {
       id: 'week1',
       name: '第 1 周',
@@ -296,7 +356,7 @@ window.ALGO_STUDY_PLAN = {
           day: 22,
           title: '0-1 背包',
           tasks: [
-            { id: 'w4d22-15', type: 'problem', problemId: 'od-15-product-tax', title: '15 商品计税金额计算', desc: '0-1 背包，重点学 DP 状态和转移。' }
+            { id: 'w4d22-15', type: 'problem', problemId: 'od-15-product-tax', title: '15 商品计税金额计算', desc: '0-1 背包，重点学 DP 状态和转移。', core: true }
           ]
         },
         {

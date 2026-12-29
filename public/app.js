@@ -272,6 +272,11 @@
     return window.ALGO_STUDY_PLAN || null;
   }
 
+  const STUDY_CORE_KEY = 'nc_local_study_core_only_v1';
+  let studyCoreOnly = getStorage(STUDY_CORE_KEY, '1') !== '0';
+  let studyFocusTaskId = null;
+  const studyOpenDays = {};
+
   function getStudyProgress() {
     try {
       const data = JSON.parse(localStorage.getItem(STUDY_PROGRESS_KEY) || '{}');
@@ -305,13 +310,93 @@
     return ids;
   }
 
+  function getProblemSummary(problemId) {
+    return state.problems.find((problem) => problem.id === problemId) || null;
+  }
+
+  function isOptionalStudyTask(task) {
+    if (task.core) return false;
+    if (task.optional) return true;
+    if (task.type !== 'problem') return false;
+    const problem = getProblemSummary(task.problemId);
+    return Boolean(problem && problem.difficulty === '困难');
+  }
+
+  function getVisibleStudyTasks(tasks) {
+    return studyCoreOnly ? tasks.filter((task) => !isOptionalStudyTask(task)) : tasks;
+  }
+
+  function getVisibleWeekTaskIds(week) {
+    const ids = getWeekTaskIds(week);
+    if (!studyCoreOnly) return ids;
+    return ids.filter((id) => {
+      const location = getTaskLocation(id);
+      return location && !isOptionalStudyTask(location.task);
+    });
+  }
+
+  function getTaskLocation(taskId) {
+    const plan = getStudyPlan();
+    if (!plan) return null;
+    for (const week of plan.weeks || []) {
+      for (const day of week.days || []) {
+        const task = (day.tasks || []).find((item) => item.id === taskId);
+        if (task) return { week, day, task };
+      }
+    }
+    return null;
+  }
+
+  function getTaskTypeMeta(task) {
+    const map = {
+      problem: ['💻', '练习'],
+      glossary: ['📖', '术语'],
+      visual: ['🎬', '图解'],
+      review: ['🔁', '复盘'],
+      read: ['📝', '阅读']
+    };
+    return map[task.type] || ['📝', '学习'];
+  }
+
+  function getTaskEstimate(task) {
+    if (task.type === 'problem') {
+      const problem = getProblemSummary(task.problemId);
+      if (problem && problem.difficulty === '困难') return '45～60 分钟';
+      if (problem && problem.difficulty === '中等') return '30～45 分钟';
+      return '20～30 分钟';
+    }
+    if (task.type === 'visual') return '10～15 分钟';
+    if (task.type === 'review') return '20～30 分钟';
+    return '10 分钟';
+  }
+
+  function getTaskGuide(task) {
+    if (task.type === 'problem') return '先读题画图 → 写暴力 → 卡 25 分钟看关键点 → 关掉题解重写';
+    if (task.type === 'glossary') return '先看解释和例子，再用自己的话说一遍';
+    if (task.type === 'visual') return '先看一步，暂停，自己复述这一步在做什么';
+    if (task.type === 'review') return '关掉题解，从空白开始重写，再写 4 行错题笔记';
+    return '看完后马上在编辑器里敲一遍，不要只看不动手';
+  }
+
+  function getOpenDaySet(week, visibleIds, progress) {
+    if (!studyOpenDays[week.id]) {
+      const firstIncomplete = (week.days || []).find((day) =>
+        (day.tasks || []).some((task) => visibleIds.has(task.id) && !progress[task.id])
+      );
+      studyOpenDays[week.id] = new Set([
+        firstIncomplete ? firstIncomplete.day : ((week.days || [])[0]?.day)
+      ]);
+    }
+    return studyOpenDays[week.id];
+  }
+
   function renderStudyNav() {
     const plan = getStudyPlan();
     if (!plan || !el.studyNav) return;
 
     const progress = getStudyProgress();
     const weeksHtml = (plan.weeks || []).map((week) => {
-      const ids = getWeekTaskIds(week);
+      const ids = getVisibleWeekTaskIds(week);
       const done = ids.filter((id) => progress[id]).length;
       return `
         <button type="button" class="glossary-nav-item ${currentStudySection === week.id ? 'active' : ''}" data-study-section="${esc(week.id)}">
@@ -327,10 +412,10 @@
 
     el.studyNav.innerHTML = `
       <div class="glossary-nav-group">
-        <div class="glossary-nav-title">学习计划</div>
+        <div class="glossary-nav-title">学习路线</div>
         <button type="button" class="glossary-nav-item ${currentStudySection === 'overview' ? 'active' : ''}" data-study-section="overview">
           <span>计划总览</span>
-          <span class="glossary-nav-tag">4 周</span>
+          <span class="glossary-nav-tag">${studyCoreOnly ? '核心' : '全部'}</span>
         </button>
         ${weeksHtml}
       </div>
@@ -345,42 +430,78 @@
     if (!plan) return;
 
     const allTasks = getAllStudyTasks();
+    const visibleTasks = getVisibleStudyTasks(allTasks);
     const progress = getStudyProgress();
-    const doneCount = allTasks.filter((task) => progress[task.id]).length;
-    const total = allTasks.length;
+    const doneCount = visibleTasks.filter((task) => progress[task.id]).length;
+    const total = visibleTasks.length;
     const pct = total ? Math.round((doneCount / total) * 100) : 0;
+    const hiddenCount = allTasks.length - visibleTasks.length;
 
-    const weekCards = (plan.weeks || []).map((week) => {
-      const ids = getWeekTaskIds(week);
+    const todayTask = visibleTasks.find((task) => !progress[task.id]);
+    const todayLocation = todayTask ? getTaskLocation(todayTask.id) : null;
+    const firstIncompleteWeek = (plan.weeks || []).find((week) =>
+      getVisibleWeekTaskIds(week).some((id) => !progress[id])
+    );
+
+    const weekCards = (plan.weeks || []).map((week, index) => {
+      const ids = getVisibleWeekTaskIds(week);
       const done = ids.filter((id) => progress[id]).length;
       const weekPct = ids.length ? Math.round((done / ids.length) * 100) : 0;
+      const current = firstIncompleteWeek && firstIncompleteWeek.id === week.id;
       return `
-        <button type="button" class="study-week-card" data-study-section="${esc(week.id)}">
+        <button type="button" class="study-week-card ${current ? 'current' : ''}" data-study-section="${esc(week.id)}">
           <div class="study-week-top">
-            <span class="study-week-badge">${esc(week.name)}</span>
+            <span class="study-week-badge">${index === 0 ? '先做' : esc(week.name)}</span>
             <span class="study-week-count">${done} / ${ids.length} 已完成</span>
           </div>
           <h4>${esc(week.theme)}</h4>
           <p>${esc(week.goal)}</p>
           <div class="study-week-mini-track"><div class="study-week-mini-fill" style="width:${weekPct}%"></div></div>
+          ${current ? '<span class="study-current-tag">当前阶段</span>' : ''}
         </button>`;
     }).join('');
 
+    const todayHtml = todayLocation ? `
+      <div class="study-today-card">
+        <div class="study-today-label">今天先做这一项</div>
+        <h4>${esc(todayLocation.task.title)}</h4>
+        <p>${esc(todayLocation.week.name)} · Day ${todayLocation.day.day} · ${esc(todayLocation.task.desc || '')}</p>
+        <button type="button" class="study-today-btn" data-study-focus="${esc(todayLocation.task.id)}">继续学习 →</button>
+      </div>` : `
+      <div class="study-today-card done">
+        <div class="study-today-label">太棒了</div>
+        <h4>当前模式下的任务全部完成</h4>
+        <p>可以切换到「显示全部任务」挑战困难题，或者进入下一轮复习。</p>
+      </div>`;
+
     el.studyContent.innerHTML = `
       <div class="study-overview-hero">
+        <div class="study-overview-kicker">从零开始 · 先易后难</div>
         <h3>${esc(plan.title || '算法学习计划')}</h3>
         <p>${esc(plan.goal || '')}</p>
       </div>
 
+      ${todayHtml}
+
       <div class="study-progress-card">
         <div class="study-progress-main">
           <div class="study-progress-text">
-            <span>总学习进度</span>
+            <span>${studyCoreOnly ? '核心任务进度' : '全部任务进度'}</span>
             <span>${doneCount} / ${total} 项 · ${pct}%</span>
           </div>
           <div class="study-progress-track"><div class="study-progress-fill" style="width:${pct}%"></div></div>
+          ${hiddenCount ? `<div class="study-hidden-note">已隐藏 ${hiddenCount} 个困难挑战题，先把核心任务做稳。</div>` : ''}
         </div>
-        <button type="button" class="study-reset-btn" data-study-reset="1">重置学习进度</button>
+        <button type="button" class="study-mode-btn" data-study-mode="1">${studyCoreOnly ? '显示全部任务' : '只看核心任务'}</button>
+        <button type="button" class="study-reset-btn" data-study-reset="1">重置进度</button>
+      </div>
+
+      <h4 class="study-section-title">不会做题时，按这 4 步急救</h4>
+      <div class="study-emergency">
+        <div class="study-emergency-step"><b>1</b><span>先画样例，写清楚输入、输出和每一步变量变化。</span></div>
+        <div class="study-emergency-step"><b>2</b><span>先写暴力解，确认自己真的理解题意。</span></div>
+        <div class="study-emergency-step"><b>3</b><span>卡住 25 分钟就看题解，只看“为什么想到这个方法”。</span></div>
+        <div class="study-emergency-step"><b>4</b><span>关掉题解，从空白重写，直到通过全部测试点。</span></div>
       </div>
 
       <h4 class="study-section-title">每天固定流程（建议 1.5～2 小时）</h4>
@@ -397,19 +518,60 @@
         <ul>${(plan.principles || []).map((text) => `<li>${esc(text)}</li>`).join('')}</ul>
       </div>
 
-      <h4 class="study-section-title">四周路线</h4>
+      <h4 class="study-section-title">学习路线（先热身，再逐步升级）</h4>
       <div class="study-week-grid">${weekCards}</div>
 
       <div class="study-tip-box">
-        <b>怎么实践：</b>点每周进入具体任务；任务右侧「去练习」会直接打开对应题目，「打开术语」会打开术语解释，「打开图解」会打开动画页面。完成一项就勾选前面的方框，进度会自动保存在本机。
+        <b>怎么实践：</b>点某个阶段进入任务；任务右侧「去练习」会打开题目，「打开术语」会打开术语解释，「打开图解」会打开动画页面。默认只显示核心任务，困难题可以之后打开「显示全部任务」再挑战。
       </div>
     `;
   }
 
+  function renderStudyTask(task, progress) {
+    const doneTask = Boolean(progress[task.id]);
+    const typeMeta = getTaskTypeMeta(task);
+    const estimate = getTaskEstimate(task);
+    const problem = task.type === 'problem' ? getProblemSummary(task.problemId) : null;
+    const optional = isOptionalStudyTask(task);
+    const diffClass = problem ? (DIFF_CLASS[problem.difficulty] || 'medium') : '';
+    let action = '';
+
+    if (task.type === 'problem') {
+      action = `<button type="button" class="study-action-btn" data-study-problem="${esc(task.problemId)}">去练习 →</button>`;
+    } else if (task.type === 'glossary') {
+      action = `<button type="button" class="study-action-btn glossary" data-study-glossary="${esc(task.term)}">打开术语</button>`;
+    } else if (task.type === 'visual') {
+      action = `<a class="study-action-btn visual" href="${esc(resolveUrl(task.url))}" target="_blank" rel="noopener">打开图解</a>`;
+    }
+
+    return `
+      <div class="study-task ${doneTask ? 'done' : ''} ${optional ? 'optional' : ''}">
+        <button type="button" class="study-check ${doneTask ? 'done' : ''}" data-study-task="${esc(task.id)}" aria-label="标记完成">${doneTask ? '✓' : ''}</button>
+        <div class="study-task-body">
+          <div class="study-task-title-row">
+            <span class="study-task-type">${typeMeta[0]}</span>
+            <span class="study-task-title">${esc(task.title)}</span>
+          </div>
+          <div class="study-task-meta">
+            <span class="study-meta-chip">${typeMeta[1]}</span>
+            <span class="study-meta-chip">${estimate}</span>
+            ${problem ? `<span class="diff-pill ${diffClass}">${esc(problem.difficulty || '中等')}</span>` : ''}
+            ${optional ? '<span class="study-optional-tag">挑战</span>' : ''}
+          </div>
+          ${task.desc ? `<div class="study-task-desc">${esc(task.desc)}</div>` : ''}
+          <div class="study-task-guide">${esc(getTaskGuide(task))}</div>
+        </div>
+        ${action ? `<div class="study-task-actions">${action}</div>` : ''}
+      </div>`;
+  }
+
   function renderStudyWeek(week) {
     const progress = getStudyProgress();
-    const ids = getWeekTaskIds(week);
-    const done = ids.filter((id) => progress[id]).length;
+    const visibleIds = new Set(getVisibleWeekTaskIds(week));
+    const visibleCount = visibleIds.size;
+    const done = [...visibleIds].filter((id) => progress[id]).length;
+    const hiddenCount = getWeekTaskIds(week).length - visibleCount;
+    const openDays = getOpenDaySet(week, visibleIds, progress);
 
     const knowledgeHtml = (week.knowledge || []).map((item) => `
       <div class="study-knowledge-card">
@@ -419,42 +581,29 @@
 
     const guide = week.guide || {};
     const daysHtml = (week.days || []).map((day) => {
-      const tasksHtml = (day.tasks || []).map((task) => {
-        const doneTask = Boolean(progress[task.id]);
-        let action = '';
-        if (task.type === 'problem') {
-          action = `<button type="button" class="study-action-btn" data-study-problem="${esc(task.problemId)}">去练习 →</button>`;
-        } else if (task.type === 'glossary') {
-          action = `<button type="button" class="study-action-btn glossary" data-study-glossary="${esc(task.term)}">打开术语</button>`;
-        } else if (task.type === 'visual') {
-          action = `<a class="study-action-btn visual" href="${esc(resolveUrl(task.url))}" target="_blank" rel="noopener">打开图解</a>`;
-        }
-        return `
-          <div class="study-task ${doneTask ? 'done' : ''}">
-            <button type="button" class="study-check ${doneTask ? 'done' : ''}" data-study-task="${esc(task.id)}" aria-label="标记完成">${doneTask ? '✓' : ''}</button>
-            <div class="study-task-body">
-              <div class="study-task-title">${esc(task.title)}</div>
-              ${task.desc ? `<div class="study-task-desc">${esc(task.desc)}</div>` : ''}
-            </div>
-            ${action ? `<div class="study-task-actions">${action}</div>` : ''}
-          </div>`;
-      }).join('');
-
+      const tasks = (day.tasks || []).filter((task) => visibleIds.has(task.id));
+      if (!tasks.length) return '';
+      const open = openDays.has(day.day);
       return `
-        <div class="study-day">
-          <div class="study-day-head">
+        <div class="study-day ${open ? 'open' : ''}" data-study-day-key="${esc(week.id)}:${day.day}">
+          <button type="button" class="study-day-head" data-study-day-toggle="${esc(week.id)}:${day.day}" aria-expanded="${open}">
             <span class="study-day-badge">Day ${day.day}</span>
             <strong>${esc(day.title)}</strong>
-          </div>
-          <div class="study-day-body">${tasksHtml}</div>
+            <span class="study-day-arrow">${open ? '▾' : '▸'}</span>
+          </button>
+          <div class="study-day-body">${tasks.map((task) => renderStudyTask(task, progress)).join('')}</div>
         </div>`;
     }).join('');
 
     el.studyContent.innerHTML = `
       <div class="study-week-header">
-        <span class="study-week-badge">${esc(week.name)} · ${done}/${ids.length} 已完成</span>
+        <div class="study-week-header-top">
+          <span class="study-week-badge">${esc(week.name)} · ${done}/${visibleCount} 已完成</span>
+          <button type="button" class="study-mode-btn small" data-study-mode="1">${studyCoreOnly ? '显示挑战题' : '只看核心'}</button>
+        </div>
         <h3>${esc(week.theme)}</h3>
         <p class="study-week-goal">目标：${esc(week.goal)}</p>
+        ${hiddenCount ? `<div class="study-hidden-note">本阶段隐藏了 ${hiddenCount} 个困难挑战题，先完成核心任务。</div>` : ''}
       </div>
 
       <h4 class="study-section-title">本周知识点</h4>
@@ -467,8 +616,8 @@
         <div class="study-guide-card analyze"><b>怎么分析</b>${esc(guide.analyze || '')}</div>
       </div>
 
-      <h4 class="study-section-title">每日任务</h4>
-      ${daysHtml}
+      <h4 class="study-section-title">每日任务（点 Day 可以展开/收起）</h4>
+      ${daysHtml || '<div class="study-empty-day">当前模式下没有任务。</div>'}
     `;
   }
 
@@ -494,6 +643,14 @@
     }
 
     el.studyContent.scrollTop = keepScroll ? previousScroll : 0;
+
+    if (studyFocusTaskId) {
+      const target = el.studyContent.querySelector(`[data-study-task="${studyFocusTaskId}"]`);
+      studyFocusTaskId = null;
+      if (target) {
+        setTimeout(() => target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
+      }
+    }
   }
 
   function refreshStudySection() {
@@ -505,6 +662,7 @@
     if (progress[taskId]) delete progress[taskId];
     else progress[taskId] = true;
     saveStudyProgress(progress);
+    Object.keys(studyOpenDays).forEach((key) => delete studyOpenDays[key]);
     refreshStudySection();
   }
 
@@ -2536,6 +2694,40 @@
       el.studyModal.addEventListener('click', (event) => {
         if (event.target.closest('[data-study-close]')) {
           closeStudyPlan();
+          return;
+        }
+
+        const modeBtn = event.target.closest('[data-study-mode]');
+        if (modeBtn) {
+          studyCoreOnly = !studyCoreOnly;
+          setStorage(STUDY_CORE_KEY, studyCoreOnly ? '1' : '0');
+          Object.keys(studyOpenDays).forEach((key) => delete studyOpenDays[key]);
+          refreshStudySection();
+          return;
+        }
+
+        const dayToggle = event.target.closest('[data-study-day-toggle]');
+        if (dayToggle) {
+          const [weekId, dayText] = dayToggle.dataset.studyDayToggle.split(':');
+          const plan = getStudyPlan();
+          const week = plan && (plan.weeks || []).find((item) => item.id === weekId);
+          if (!week) return;
+          const visibleIds = new Set(getVisibleWeekTaskIds(week));
+          const openDays = getOpenDaySet(week, visibleIds, getStudyProgress());
+          const day = Number(dayText);
+          if (openDays.has(day)) openDays.delete(day);
+          else openDays.add(day);
+          refreshStudySection();
+          return;
+        }
+
+        const focusBtn = event.target.closest('[data-study-focus]');
+        if (focusBtn) {
+          const location = getTaskLocation(focusBtn.dataset.studyFocus);
+          if (!location) return;
+          studyFocusTaskId = location.task.id;
+          Object.keys(studyOpenDays).forEach((key) => delete studyOpenDays[key]);
+          showStudySection(location.week.id);
           return;
         }
 
